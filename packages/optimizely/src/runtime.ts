@@ -75,7 +75,10 @@ export interface Runtime {
   /** Decisions that wait for Google Analytics. */
   experiences: Experience[];
   /** Resolves once the visitor's address and location are known. */
-  geography: PromiseWithResolvers<Geography>;
+  geography: {
+    promise: Promise<Geography>;
+    resolve: (value: Geography) => void;
+  };
   globalTags: Fields;
   /** The project was downloaded, so nothing in it may run as code. */
   readonly isDownloaded: boolean;
