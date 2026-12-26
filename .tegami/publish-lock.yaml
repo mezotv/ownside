@@ -1,0 +1,468 @@
+core:changelogs:
+  - content: "---\npackages:\n  group:ownside:\n    type: patch\n---\n\n### Install Ownside integrations\n\nInstall `ownside` for all 72 integrations or choose individual packages such as `@ownside/meta`. The browser code ships with your application. Events still go to the vendors you enable.\n"
+    filename: initial-release.md
+    v: 0.0.0
+core:packages:
+  - changelogIds:
+      - initial-release.md
+    id: npm:@ownside/adroll
+    updated: true
+  - changelogIds:
+      - initial-release.md
+    id: npm:@ownside/adobe-target
+    updated: true
+  - changelogIds:
+      - initial-release.md
+    id: npm:@ownside/activecampaign
+    updated: true
+  - changelogIds:
+      - initial-release.md
+    id: npm:@ownside/ahrefs
+    updated: true
+  - changelogIds:
+      - initial-release.md
+    id: npm:@ownside/ada
+    updated: true
+  - changelogIds:
+      - initial-release.md
+    id: npm:@ownside/amplitude
+    updated: true
+  - changelogIds:
+      - initial-release.md
+    id: npm:@ownside/adobe-analytics
+    updated: true
+  - changelogIds:
+      - initial-release.md
+    id: npm:@ownside/clarity
+    updated: true
+  - changelogIds:
+      - initial-release.md
+    id: npm:@ownside/attentive
+    updated: true
+  - changelogIds:
+      - initial-release.md
+    id: npm:@ownside/clay
+    updated: true
+  - changelogIds:
+      - initial-release.md
+    id: npm:@ownside/clearbit
+    updated: true
+  - changelogIds:
+      - initial-release.md
+    id: npm:@ownside/amazon-ads
+    updated: true
+  - changelogIds:
+      - initial-release.md
+    id: npm:@ownside/cloudflare-web-analytics
+    updated: true
+  - changelogIds:
+      - initial-release.md
+    id: npm:@ownside/cloudflare-zaraz
+    updated: true
+  - changelogIds:
+      - initial-release.md
+    id: npm:@ownside/appcues
+    updated: true
+  - changelogIds:
+      - initial-release.md
+    id: npm:@ownside/analytics-js
+    updated: true
+  - changelogIds:
+      - initial-release.md
+    id: npm:@ownside/core
+    updated: true
+  - changelogIds:
+      - initial-release.md
+    id: npm:@ownside/crisp
+    updated: true
+  - changelogIds:
+      - initial-release.md
+    id: npm:@ownside/default-com
+    updated: true
+  - changelogIds:
+      - initial-release.md
+    id: npm:@ownside/customer-io
+    updated: true
+  - changelogIds:
+      - initial-release.md
+    id: npm:@ownside/dynamic-yield
+    updated: true
+  - changelogIds:
+      - initial-release.md
+    id: npm:@ownside/databuddy
+    updated: true
+  - changelogIds:
+      - initial-release.md
+    id: npm:@ownside/front-chat
+    updated: true
+  - changelogIds:
+      - initial-release.md
+    id: npm:@ownside/fathom
+    updated: true
+  - changelogIds:
+      - initial-release.md
+    id: npm:@ownside/fullstory
+    updated: true
+  - changelogIds:
+      - initial-release.md
+    id: npm:@ownside/google-tag-manager
+    updated: true
+  - changelogIds:
+      - initial-release.md
+    id: npm:@ownside/gainsight-px
+    updated: true
+  - changelogIds:
+      - initial-release.md
+    id: npm:@ownside/eloqua
+    updated: true
+  - changelogIds:
+      - initial-release.md
+    id: npm:@ownside/gtag
+    updated: true
+  - changelogIds:
+      - initial-release.md
+    id: npm:@ownside/gorgias
+    updated: true
+  - changelogIds:
+      - initial-release.md
+    id: npm:@ownside/heap
+    updated: true
+  - changelogIds:
+      - initial-release.md
+    id: npm:@ownside/hightouch
+    updated: true
+  - changelogIds:
+      - initial-release.md
+    id: npm:@ownside/hotjar
+    updated: true
+  - changelogIds:
+      - initial-release.md
+    id: npm:@ownside/hubspot
+    updated: true
+  - changelogIds:
+      - initial-release.md
+    id: npm:@ownside/intercom
+    updated: true
+  - changelogIds:
+      - initial-release.md
+    id: npm:@ownside/klaviyo
+    updated: true
+  - changelogIds:
+      - initial-release.md
+    id: npm:@ownside/insider
+    updated: true
+  - changelogIds:
+      - initial-release.md
+    id: npm:@ownside/liveintent
+    updated: true
+  - changelogIds:
+      - initial-release.md
+    id: npm:@ownside/linkedin
+    updated: true
+  - changelogIds:
+      - initial-release.md
+    id: npm:@ownside/logrocket
+    updated: true
+  - changelogIds:
+      - initial-release.md
+    id: npm:@ownside/lucky-orange
+    updated: true
+  - changelogIds:
+      - initial-release.md
+    id: npm:@ownside/marketo
+    updated: true
+  - changelogIds:
+      - initial-release.md
+    id: npm:@ownside/matomo
+    updated: true
+  - changelogIds:
+      - initial-release.md
+    id: npm:@ownside/meta
+    updated: true
+  - changelogIds:
+      - initial-release.md
+    id: npm:@ownside/microsoft-uet
+    updated: true
+  - changelogIds:
+      - initial-release.md
+    id: npm:@ownside/mixpanel
+    updated: true
+  - changelogIds:
+      - initial-release.md
+    id: npm:@ownside/one-dollar-stats
+    updated: true
+  - changelogIds:
+      - initial-release.md
+    id: npm:@ownside/openai
+    updated: true
+  - changelogIds:
+      - initial-release.md
+    id: npm:@ownside/optimizely
+    updated: true
+  - changelogIds:
+      - initial-release.md
+    id: npm:@ownside/pardot
+    updated: true
+  - changelogIds:
+      - initial-release.md
+    id: npm:ownside
+    updated: true
+  - changelogIds:
+      - initial-release.md
+    id: npm:@ownside/pirsch
+    updated: true
+  - changelogIds:
+      - initial-release.md
+    id: npm:@ownside/pendo
+    updated: true
+  - changelogIds:
+      - initial-release.md
+    id: npm:@ownside/plausible
+    updated: true
+  - changelogIds:
+      - initial-release.md
+    id: npm:@ownside/posthog
+    updated: true
+  - changelogIds:
+      - initial-release.md
+    id: npm:@ownside/promptwatch
+    updated: true
+  - changelogIds:
+      - initial-release.md
+    id: npm:@ownside/rb2b
+    updated: true
+  - changelogIds:
+      - initial-release.md
+    id: npm:@ownside/rudderstack
+    updated: true
+  - changelogIds:
+      - initial-release.md
+    id: npm:@ownside/reddit
+    updated: true
+  - changelogIds:
+      - initial-release.md
+    id: npm:@ownside/segment
+    updated: true
+  - changelogIds:
+      - initial-release.md
+    id: npm:@ownside/revnu
+    updated: true
+  - changelogIds:
+      - initial-release.md
+    id: npm:@ownside/replay
+    updated: true
+  - changelogIds:
+      - initial-release.md
+    id: npm:@ownside/rybbit
+    updated: true
+  - changelogIds:
+      - initial-release.md
+    id: npm:@ownside/sentry
+    updated: true
+  - changelogIds:
+      - initial-release.md
+    id: npm:@ownside/snapchat
+    updated: true
+  - changelogIds:
+      - initial-release.md
+    id: npm:@ownside/statable
+    updated: true
+  - changelogIds:
+      - initial-release.md
+    id: npm:@ownside/the-trade-desk
+    updated: true
+  - changelogIds:
+      - initial-release.md
+    id: npm:@ownside/pinterest
+    updated: true
+  - changelogIds:
+      - initial-release.md
+    id: npm:@ownside/tiktok
+    updated: true
+  - changelogIds:
+      - initial-release.md
+    id: npm:@ownside/vector
+    updated: true
+  - changelogIds:
+      - initial-release.md
+    id: npm:@ownside/umami
+    updated: true
+  - changelogIds:
+      - initial-release.md
+    id: npm:@ownside/vercel-analytics
+    updated: true
+  - changelogIds:
+      - initial-release.md
+    id: npm:@ownside/vercel-speed-insights
+    updated: true
+  - changelogIds:
+      - initial-release.md
+    id: npm:@ownside/widget
+    updated: true
+  - changelogIds:
+      - initial-release.md
+    id: npm:@ownside/wisepops
+    updated: true
+  - changelogIds:
+      - initial-release.md
+    id: npm:@ownside/x
+    updated: true
+  - changelogIds:
+      - initial-release.md
+    id: npm:@ownside/zendesk
+    updated: true
+npm:packages:
+  - distTag: latest
+    id: npm:@ownside/adroll
+  - distTag: latest
+    id: npm:@ownside/adobe-target
+  - distTag: latest
+    id: npm:@ownside/activecampaign
+  - distTag: latest
+    id: npm:@ownside/ahrefs
+  - distTag: latest
+    id: npm:@ownside/ada
+  - distTag: latest
+    id: npm:@ownside/amplitude
+  - distTag: latest
+    id: npm:@ownside/adobe-analytics
+  - distTag: latest
+    id: npm:@ownside/clarity
+  - distTag: latest
+    id: npm:@ownside/attentive
+  - distTag: latest
+    id: npm:@ownside/clay
+  - distTag: latest
+    id: npm:@ownside/clearbit
+  - distTag: latest
+    id: npm:@ownside/amazon-ads
+  - distTag: latest
+    id: npm:@ownside/cloudflare-web-analytics
+  - distTag: latest
+    id: npm:@ownside/cloudflare-zaraz
+  - distTag: latest
+    id: npm:@ownside/appcues
+  - distTag: latest
+    id: npm:@ownside/analytics-js
+  - distTag: latest
+    id: npm:@ownside/core
+  - distTag: latest
+    id: npm:@ownside/crisp
+  - distTag: latest
+    id: npm:@ownside/default-com
+  - distTag: latest
+    id: npm:@ownside/customer-io
+  - distTag: latest
+    id: npm:@ownside/dynamic-yield
+  - distTag: latest
+    id: npm:@ownside/databuddy
+  - distTag: latest
+    id: npm:@ownside/front-chat
+  - distTag: latest
+    id: npm:@ownside/fathom
+  - distTag: latest
+    id: npm:@ownside/fullstory
+  - distTag: latest
+    id: npm:@ownside/google-tag-manager
+  - distTag: latest
+    id: npm:@ownside/gainsight-px
+  - distTag: latest
+    id: npm:@ownside/eloqua
+  - distTag: latest
+    id: npm:@ownside/gtag
+  - distTag: latest
+    id: npm:@ownside/gorgias
+  - distTag: latest
+    id: npm:@ownside/heap
+  - distTag: latest
+    id: npm:@ownside/hightouch
+  - distTag: latest
+    id: npm:@ownside/hotjar
+  - distTag: latest
+    id: npm:@ownside/hubspot
+  - distTag: latest
+    id: npm:@ownside/intercom
+  - distTag: latest
+    id: npm:@ownside/klaviyo
+  - distTag: latest
+    id: npm:@ownside/insider
+  - distTag: latest
+    id: npm:@ownside/liveintent
+  - distTag: latest
+    id: npm:@ownside/linkedin
+  - distTag: latest
+    id: npm:@ownside/logrocket
+  - distTag: latest
+    id: npm:@ownside/lucky-orange
+  - distTag: latest
+    id: npm:@ownside/marketo
+  - distTag: latest
+    id: npm:@ownside/matomo
+  - distTag: latest
+    id: npm:@ownside/meta
+  - distTag: latest
+    id: npm:@ownside/microsoft-uet
+  - distTag: latest
+    id: npm:@ownside/mixpanel
+  - distTag: latest
+    id: npm:@ownside/one-dollar-stats
+  - distTag: latest
+    id: npm:@ownside/openai
+  - distTag: latest
+    id: npm:@ownside/optimizely
+  - distTag: latest
+    id: npm:@ownside/pardot
+  - distTag: latest
+    id: npm:ownside
+  - distTag: latest
+    id: npm:@ownside/pirsch
+  - distTag: latest
+    id: npm:@ownside/pendo
+  - distTag: latest
+    id: npm:@ownside/plausible
+  - distTag: latest
+    id: npm:@ownside/posthog
+  - distTag: latest
+    id: npm:@ownside/promptwatch
+  - distTag: latest
+    id: npm:@ownside/rb2b
+  - distTag: latest
+    id: npm:@ownside/rudderstack
+  - distTag: latest
+    id: npm:@ownside/reddit
+  - distTag: latest
+    id: npm:@ownside/segment
+  - distTag: latest
+    id: npm:@ownside/revnu
+  - distTag: latest
+    id: npm:@ownside/replay
+  - distTag: latest
+    id: npm:@ownside/rybbit
+  - distTag: latest
+    id: npm:@ownside/sentry
+  - distTag: latest
+    id: npm:@ownside/snapchat
+  - distTag: latest
+    id: npm:@ownside/statable
+  - distTag: latest
+    id: npm:@ownside/the-trade-desk
+  - distTag: latest
+    id: npm:@ownside/pinterest
+  - distTag: latest
+    id: npm:@ownside/tiktok
+  - distTag: latest
+    id: npm:@ownside/vector
+  - distTag: latest
+    id: npm:@ownside/umami
+  - distTag: latest
+    id: npm:@ownside/vercel-analytics
+  - distTag: latest
+    id: npm:@ownside/vercel-speed-insights
+  - distTag: latest
+    id: npm:@ownside/widget
+  - distTag: latest
+    id: npm:@ownside/wisepops
+  - distTag: latest
+    id: npm:@ownside/x
+  - distTag: latest
+    id: npm:@ownside/zendesk

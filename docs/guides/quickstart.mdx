@@ -1,0 +1,43 @@
+---
+title: Install a pixel
+description: Install @ownside/meta, send one page view after consent and inspect the request in your browser.
+group: guides
+---
+
+Use a test page with the original Meta script disabled. You need an npm project, a browser build that accepts ES modules and a test pixel ID from Meta Events Manager.
+
+## Install Meta Pixel
+
+```sh
+npm install @ownside/meta
+```
+
+## Connect your consent handler
+
+Put the client in a browser module and import it once. Replace the example ID with your test pixel ID. Call the handler with the visitor's saved decision on startup and whenever their choice changes.
+
+```ts title="src/pixel.ts"
+import { metaPixel } from "@ownside/meta";
+
+const pixel = metaPixel({ pixelId: "123456789", consent: "revoke" });
+
+export function setMarketingConsent(allowed: boolean) {
+  if (allowed) {
+    pixel.consent("grant");
+    pixel.pageView();
+  } else {
+    pixel.consent("revoke");
+  }
+}
+```
+
+The typed Meta client drops events while permission is revoked. Send the first page view explicitly after a grant. It can also report history changes, so check for duplicate events if your router already tracks navigation.
+
+## Verify the request
+
+1. Open the browser's Network panel, clear the log and filter for `facebook.com/tr`.
+2. Reload with marketing permission denied. The pixel should send no request.
+3. Grant permission. Inspect the request for the test pixel ID and `PageView`. Check the document URL, referrer and query parameters for personal data.
+4. Revoke permission and navigate again. Verify that no new pixel event leaves the page.
+
+If the page reports twice, check your tag manager and the original loader. For purchases, matching fields and migration from `fbq`, use the [Meta Pixel guide](/docs/integrations/meta).

@@ -1,0 +1,31 @@
+---
+title: Replace a vendor snippet
+description: Switch an existing site to an Ownside client or queue adapter while keeping each event and conversion counted once.
+group: guides
+---
+
+Start with the [guide for your vendor](/docs/integrations). Check its compatibility section for the commands you use, any account-specific settings and the browser APIs the client needs.
+
+## Find the current loader
+
+Search your templates and tag manager for the vendor's script URL. Check the browser's Network panel for another copy injected by a plugin. Record one page view and one test conversion, including their event IDs, before changing the loader.
+
+## Choose how to send events
+
+Use the typed client when your app owns the event calls. If a tag manager or another plugin already pushes commands to a queue, keep the queue stub and use the package's installer when the guide supports it.
+
+For example, a page that queues Meta commands on `window.fbq` can load the adapter once in the browser after the visitor grants permission.
+
+```ts
+import { installMetaPixel } from "@ownside/meta";
+
+installMetaPixel();
+```
+
+Remove the remote Meta loader first. The installer consumes the existing queue. Check whether it contains an initialization or page view before sending those commands again. If the visitor has refused collection, check what your stub stores before you let it queue any events.
+
+## Compare the two builds
+
+Run the same actions separately on the original page and the replacement. Compare event names, identifiers, request destinations and storage changes. Test a denied choice and a navigation that keeps the same document. Follow the [verification checklist](/docs/guides/verification) before switching production traffic.
+
+To roll back, remove the new client, restore the loader and reload the page. Check for duplicate events again.

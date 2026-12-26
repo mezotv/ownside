@@ -1,0 +1,22 @@
+export const messages = {
+  alreadyInitialized: "Adobe Target has already been initialized.",
+  deliveryDisabled:
+    'Adobe Target content delivery is disabled. Ensure that you can save cookies to your current domain, there is no "mboxDisable" cookie and there is no "mboxDisable" parameter in query string.',
+  errorRequired: "error option is required",
+  executeNotAllowed: "execute or prefetch is not allowed",
+  executeRequired: "execute or prefetch is required",
+  mboxRequired: "mbox option is required",
+  mboxTooLong: "mbox option is too long",
+  noActions: "No actions to be rendered",
+  notificationsRequired: "notifications are required",
+  offerRequired: "offer option is required",
+  optionsRequired: "options argument is required",
+  pageLoadDisabled: "Page load disabled",
+  requestRequired: "request option is required",
+  responseRequired: "response option is required",
+  stopped: "Adobe Target was stopped before it could answer",
+  successRequired: "success option is required",
+  trackEventFailed: "Track event request failed",
+  viewName: "View name should be a non-empty string",
+  viewsDisabled: "Views are not enabled",
+};

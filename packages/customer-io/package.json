@@ -1,0 +1,41 @@
+{
+  "name": "@ownside/customer-io",
+  "version": "0.0.1",
+  "description": "Local TypeScript implementation of Customer.io",
+  "homepage": "https://ownside.dev",
+  "license": "MIT",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/inthhq/ownside.git",
+    "directory": "packages/customer-io"
+  },
+  "files": [
+    "CHANGELOG.md",
+    "dist"
+  ],
+  "type": "module",
+  "sideEffects": false,
+  "types": "./dist/index.d.ts",
+  "exports": {
+    ".": {
+      "types": "./dist/index.d.ts",
+      "import": "./dist/index.js"
+    },
+    "./worker": {
+      "types": "./dist/worker.d.ts",
+      "import": "./dist/worker.js"
+    }
+  },
+  "publishConfig": {
+    "access": "public"
+  },
+  "scripts": {
+    "build": "tsc -p tsconfig.build.json",
+    "typecheck": "tsc --noEmit",
+    "prepack": "tsc -p tsconfig.build.json"
+  },
+  "dependencies": {
+    "@ownside/analytics-js": "workspace:^",
+    "@ownside/core": "workspace:^"
+  }
+}

@@ -1,0 +1,37 @@
+{
+  "name": "@ownside/dynamic-yield",
+  "version": "0.0.1",
+  "description": "Local TypeScript implementation of Dynamic Yield",
+  "homepage": "https://ownside.dev",
+  "license": "MIT",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/inthhq/ownside.git",
+    "directory": "packages/dynamic-yield"
+  },
+  "files": [
+    "CHANGELOG.md",
+    "dist"
+  ],
+  "type": "module",
+  "sideEffects": false,
+  "types": "./dist/index.d.ts",
+  "exports": {
+    ".": {
+      "types": "./dist/index.d.ts",
+      "import": "./dist/index.js"
+    }
+  },
+  "publishConfig": {
+    "access": "public"
+  },
+  "scripts": {
+    "build": "tsc -p tsconfig.build.json",
+    "typecheck": "tsc --noEmit",
+    "prepack": "tsc -p tsconfig.build.json"
+  },
+  "dependencies": {
+    "@ownside/core": "workspace:^",
+    "@ownside/widget": "workspace:^"
+  }
+}

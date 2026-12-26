@@ -1,0 +1,21 @@
+---
+title: Verify an integration
+description: Compare browser requests, storage and client behavior with the original vendor script before rolling out a change.
+group: guides
+---
+
+Use a vendor test account and a fresh browser profile. Run the original snippet and Ownside in separate visits so you can attribute each request to one implementation. Use synthetic customer details and a unique order ID for each test.
+
+## Follow one purchase
+
+1. Open the Network panel, enable **Preserve log** and reload. Check the destination hosts before consent.
+2. Grant permission, view a product and place one test order. Compare the pixel or project ID, event name, currency, amount and order ID with the original.
+3. Inspect cookies and storage. Reload to verify that the visitor's choice survives. Revoke permission and trigger another action.
+4. Return through browser history and check for duplicate conversions. Look for repeated page views after client-side navigation.
+5. Check the vendor's test dashboard. A request leaving the browser proves dispatch. The vendor can still reject the event or attribute it differently.
+
+## Understand the reference cases
+
+Ownside's browser tests record the vendor script against synthetic accounts and compare requests, cookies and client state with the local implementation. The harness intercepts network traffic. Check the version and limitations in each [integration guide](/docs/integrations) before comparing your account.
+
+A passing test covers the recorded inputs. A vendor can enable different plugins, change account settings or update its remote script. If your result differs, record the package version, the steps that reproduce it and a redacted request. Remove cookies, personal details and account credentials before sharing a report.

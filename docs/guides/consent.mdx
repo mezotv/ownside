@@ -1,0 +1,31 @@
+---
+title: Consent and data flow
+description: Choose when a browser client can start, handle withdrawal and check the data a vendor receives.
+group: guides
+---
+
+When a visitor has yet to decide, the simplest way to prevent vendor traffic is to wait before creating the client. Apply the saved choice on every page load. Your consent manager supplies that choice.
+
+## Gate the client
+
+Many integrations assume permission by default. Use the exact API in the [integration guide](/docs/integrations) if you need to create a client before the visitor decides.
+
+| Integration | Start with collection off | After permission | On withdrawal |
+| --- | --- | --- | --- |
+| [Meta Pixel](/docs/integrations/meta) | `consent: "revoke"` | `pixel.consent("grant")` | `pixel.consent("revoke")` |
+| [PostHog](/docs/integrations/posthog) | `consent: false` | `posthog.consent(true)` | `posthog.consent(false)` |
+| [X Pixel](/docs/integrations/x) | Wait to create the client | Create it once | Dispose of it |
+
+A vendor's consent mode may allow requests that omit some identifiers. For example, Google Consent Mode can still send a signal when storage is denied. If a visitor's choice must prevent every request, delay initialization and check the network log.
+
+## Review queued calls
+
+The Meta typed client drops events before a grant. The snippet adapter can retain them and replay them after a grant. Decide whether earlier actions should be sent before you keep an existing command queue. Avoid collecting user data in a stub while a visitor decides.
+
+## Check stored identifiers and replay
+
+Inspect cookies, local storage and session storage before a grant, after a grant and after withdrawal. Check a second page load to confirm the choice persists. Vendors differ in which identifiers they clear. For recordings, test masking on the initial page and again after new content appears.
+
+Removing a listener stops future work. A vendor can retain data it has already received. Follow that vendor's deletion process for data already sent.
+
+[Verify an integration](/docs/guides/verification) with a fresh browser profile before rollout.

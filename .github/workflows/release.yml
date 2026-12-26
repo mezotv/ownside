@@ -1,0 +1,52 @@
+name: Release Ownside
+on:
+  push:
+    branches: [main]
+    paths: [".tegami/publish-lock.yaml"]
+  workflow_dispatch:
+
+permissions: {}
+concurrency:
+  group: release-ownside
+  cancel-in-progress: false
+
+jobs:
+  publish:
+    if: github.repository == 'inthhq/ownside' && github.ref == 'refs/heads/main' && vars.RELEASE_ENABLED == 'true'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 60
+    permissions:
+      contents: write
+      id-token: write
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - uses: actions/setup-node@820762786026740c76f36085b0efc47a31fe5020 # v7
+        with:
+          node-version-file: .node-version
+          registry-url: https://registry.npmjs.org
+          package-manager-cache: false
+      - uses: pnpm/action-setup@0977fd99725f1db4007ccb2928dbb4e90d06cc86 # v6
+      - run: pnpm install --frozen-lockfile
+      - id: lock
+        name: Check the publish lock
+        run: |
+          status="$(node tools/ci/release.ts status)"
+          echo "status=$status" >> "$GITHUB_OUTPUT"
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+      - name: Build and verify the release
+        if: steps.lock.outputs.status == 'pending'
+        run: |
+          pnpm run build
+          pnpm run docs:check
+          pnpm run pack:check
+      - name: Publish to npm and create the GitHub release
+        if: steps.lock.outputs.status == 'pending'
+        run: pnpm run tegami publish
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          NPM_CONFIG_PROVENANCE: "true"
+          pnpm_config_ignore_scripts: "true"

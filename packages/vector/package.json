@@ -1,0 +1,36 @@
+{
+  "name": "@ownside/vector",
+  "version": "0.0.1",
+  "description": "Local TypeScript implementation of Vector pixel",
+  "homepage": "https://ownside.dev",
+  "license": "MIT",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/inthhq/ownside.git",
+    "directory": "packages/vector"
+  },
+  "files": [
+    "CHANGELOG.md",
+    "dist"
+  ],
+  "type": "module",
+  "sideEffects": false,
+  "types": "./dist/index.d.ts",
+  "exports": {
+    ".": {
+      "types": "./dist/index.d.ts",
+      "import": "./dist/index.js"
+    }
+  },
+  "publishConfig": {
+    "access": "public"
+  },
+  "scripts": {
+    "build": "tsc -p tsconfig.build.json",
+    "typecheck": "tsc --noEmit",
+    "prepack": "tsc -p tsconfig.build.json"
+  },
+  "dependencies": {
+    "@ownside/core": "workspace:^"
+  }
+}

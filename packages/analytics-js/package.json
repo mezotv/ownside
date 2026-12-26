@@ -1,0 +1,35 @@
+{
+  "name": "@ownside/analytics-js",
+  "version": "0.0.1",
+  "description": "Shared Analytics.js event model for Ownside providers",
+  "homepage": "https://ownside.dev",
+  "license": "MIT",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/inthhq/ownside.git",
+    "directory": "packages/analytics-js"
+  },
+  "files": [
+    "CHANGELOG.md",
+    "dist"
+  ],
+  "type": "module",
+  "sideEffects": false,
+  "exports": {
+    "./*": {
+      "types": "./dist/*.d.ts",
+      "import": "./dist/*.js"
+    }
+  },
+  "publishConfig": {
+    "access": "public"
+  },
+  "scripts": {
+    "build": "tsc -p tsconfig.build.json",
+    "typecheck": "tsc --noEmit",
+    "prepack": "tsc -p tsconfig.build.json"
+  },
+  "dependencies": {
+    "@ownside/core": "workspace:^"
+  }
+}

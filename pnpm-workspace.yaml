@@ -1,0 +1,9 @@
+packages:
+  - apps/*
+  - packages/*
+
+enableGlobalVirtualStore: false
+extendNodePath: false
+minimumReleaseAge: 4320
+allowBuilds:
+  esbuild: true

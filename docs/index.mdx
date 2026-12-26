@@ -1,0 +1,28 @@
+---
+title: Ownside
+description: Choose a browser integration, bundle its code with your app and control when events reach the vendor.
+---
+
+Ownside ships browser integrations as npm packages. If you send a purchase to Meta, for example, your application runs the pixel code and the browser sends the purchase to Meta. You choose when the implementation changes by upgrading the package.
+
+Start with one vendor and one event. Each [integration guide](/docs/integrations) lists the client API, what it stores, where it sends data and where its behavior differs from the original script.
+
+## Choose a package
+
+| What you need | Install | Import |
+| --- | --- | --- |
+| Only Meta Pixel | `npm install @ownside/meta` | `import { metaPixel } from "@ownside/meta"` |
+| Several specific vendors | `npm install @ownside/meta @ownside/posthog` | Import each client from its own package |
+| Access to every integration through one dependency | `npm install ownside` | `import { meta, posthog } from "ownside"` |
+
+The standalone package and the namespace expose the same functions. For example, `meta.metaPixel` is the `metaPixel` export from `@ownside/meta`. Choose one API for a given vendor.
+
+## Send a first event
+
+Follow [Install a pixel](/docs/guides/quickstart) to send a page view after consent and check the outgoing request. If the page already loads a vendor tag, [replace the existing snippet](/docs/guides/migration) before starting a second client.
+
+## Check what leaves the page
+
+Bundling the client changes how the browser gets its JavaScript. The destination still receives events, and some integrations open vendor-hosted frames or request settings. A URL, referrer or form value can identify a visitor. Review the [consent guide](/docs/guides/consent) and [verification checklist](/docs/guides/verification) before using a live account.
+
+Ownside is experimental. The comparisons use synthetic data and intercepted requests. Account-specific plugins, vendor dashboards and attribution in a live campaign still need verification.

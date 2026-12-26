@@ -1,0 +1,15 @@
+node_modules/
+.turbo/
+.vercel/
+dist/
+build/
+coverage/
+.next/
+*.tsbuildinfo
+.env*
+!.env.example
+.DS_Store
+/packages/ownside/AGENTS.md
+/packages/ownside/docs/
+/.leadtype/
+/packages/ownside/SKILL.md

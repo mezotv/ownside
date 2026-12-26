@@ -1,0 +1,38 @@
+{
+  "name": "ownside-workspace",
+  "private": true,
+  "license": "MIT",
+  "type": "module",
+  "scripts": {
+    "build": "turbo run build",
+    "check": "pnpm run docs:check && pnpm typecheck && pnpm lint && pnpm build",
+    "dev": "turbo run dev",
+    "format": "vp fmt",
+    "lint": "vp check && vp lint --report-unused-disable-directives-severity error",
+    "lint:fix": "vp check --fix",
+    "typecheck": "pnpm typecheck:root && turbo run typecheck",
+    "typecheck:root": "tsc --noEmit",
+    "bench:report": "node tools/parity/benchmark/report.mjs",
+    "tegami": "node tools/ci/release.ts",
+    "pack:check": "node tools/ci/pack.ts",
+    "docs:lint": "leadtype lint --error-unknown --max-warnings 0",
+    "docs:site": "leadtype generate --src . --out build/site --base-url https://ownside.dev",
+    "docs:bundle": "leadtype generate --bundle --src . --out packages/ownside",
+    "docs:check": "pnpm run docs:lint && pnpm run docs:site && pnpm run docs:bundle && node tools/ci/check-docs.ts"
+  },
+  "devDependencies": {
+    "@types/node": "24.13.3",
+    "leadtype": "0.4.3",
+    "playwright": "1.66.1",
+    "react": "19.2.4",
+    "tegami": "1.3.4",
+    "turbo": "2.11.7",
+    "typescript": "6.0.3",
+    "ultracite": "7.10.8",
+    "vite-plus": "1.8.0"
+  },
+  "engines": {
+    "node": "24.x"
+  },
+  "packageManager": "pnpm@11.25.0"
+}
