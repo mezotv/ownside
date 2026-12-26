@@ -1,4 +1,3 @@
-// oxlint-disable-next-line no-barrel-file -- The all-in-one package exposes every vendor. Standalone clients live in @ownside/*.
 export * as activecampaign from "@ownside/activecampaign";
 export * as ada from "@ownside/ada";
 export * as adobeAnalytics from "@ownside/adobe-analytics";

@@ -14,7 +14,7 @@
     "typecheck:root": "tsc --noEmit",
     "bench:report": "node tools/parity/benchmark/report.mjs",
     "tegami": "node tools/ci/release.ts",
-    "pack:check": "node tools/ci/pack.ts",
+    "pack:check": "tsc --ignoreConfig --noEmit --strict --module nodenext --target es2022 --lib es2022,dom,dom.iterable packages/ownside/dist/index.d.ts && node tools/ci/pack.ts",
     "docs:lint": "leadtype lint --error-unknown --max-warnings 0",
     "docs:site": "leadtype generate --src . --out build/site --base-url https://ownside.dev",
     "docs:bundle": "leadtype generate --bundle --src . --out packages/ownside",

@@ -311,6 +311,83 @@ core:packages:
       - initial-release.md
     id: npm:@ownside/zendesk
     updated: true
+npm:mark-latest:
+  - id: npm:@ownside/adroll
+  - id: npm:@ownside/adobe-target
+  - id: npm:@ownside/activecampaign
+  - id: npm:@ownside/ahrefs
+  - id: npm:@ownside/ada
+  - id: npm:@ownside/amplitude
+  - id: npm:@ownside/adobe-analytics
+  - id: npm:@ownside/clarity
+  - id: npm:@ownside/attentive
+  - id: npm:@ownside/clay
+  - id: npm:@ownside/clearbit
+  - id: npm:@ownside/amazon-ads
+  - id: npm:@ownside/cloudflare-web-analytics
+  - id: npm:@ownside/cloudflare-zaraz
+  - id: npm:@ownside/appcues
+  - id: npm:@ownside/analytics-js
+  - id: npm:@ownside/core
+  - id: npm:@ownside/crisp
+  - id: npm:@ownside/default-com
+  - id: npm:@ownside/customer-io
+  - id: npm:@ownside/dynamic-yield
+  - id: npm:@ownside/databuddy
+  - id: npm:@ownside/front-chat
+  - id: npm:@ownside/fathom
+  - id: npm:@ownside/fullstory
+  - id: npm:@ownside/google-tag-manager
+  - id: npm:@ownside/gainsight-px
+  - id: npm:@ownside/eloqua
+  - id: npm:@ownside/gtag
+  - id: npm:@ownside/gorgias
+  - id: npm:@ownside/heap
+  - id: npm:@ownside/hightouch
+  - id: npm:@ownside/hotjar
+  - id: npm:@ownside/hubspot
+  - id: npm:@ownside/intercom
+  - id: npm:@ownside/klaviyo
+  - id: npm:@ownside/insider
+  - id: npm:@ownside/liveintent
+  - id: npm:@ownside/linkedin
+  - id: npm:@ownside/logrocket
+  - id: npm:@ownside/lucky-orange
+  - id: npm:@ownside/marketo
+  - id: npm:@ownside/matomo
+  - id: npm:@ownside/meta
+  - id: npm:@ownside/microsoft-uet
+  - id: npm:@ownside/mixpanel
+  - id: npm:@ownside/one-dollar-stats
+  - id: npm:@ownside/openai
+  - id: npm:@ownside/optimizely
+  - id: npm:@ownside/pardot
+  - id: npm:@ownside/pirsch
+  - id: npm:@ownside/pendo
+  - id: npm:@ownside/plausible
+  - id: npm:@ownside/posthog
+  - id: npm:@ownside/promptwatch
+  - id: npm:@ownside/rb2b
+  - id: npm:@ownside/rudderstack
+  - id: npm:@ownside/reddit
+  - id: npm:@ownside/segment
+  - id: npm:@ownside/revnu
+  - id: npm:@ownside/replay
+  - id: npm:@ownside/rybbit
+  - id: npm:@ownside/sentry
+  - id: npm:@ownside/snapchat
+  - id: npm:@ownside/statable
+  - id: npm:@ownside/the-trade-desk
+  - id: npm:@ownside/pinterest
+  - id: npm:@ownside/tiktok
+  - id: npm:@ownside/vector
+  - id: npm:@ownside/umami
+  - id: npm:@ownside/vercel-analytics
+  - id: npm:@ownside/vercel-speed-insights
+  - id: npm:@ownside/widget
+  - id: npm:@ownside/wisepops
+  - id: npm:@ownside/x
+  - id: npm:@ownside/zendesk
 npm:packages:
   - distTag: latest
     id: npm:@ownside/adroll
