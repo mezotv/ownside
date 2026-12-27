@@ -241,14 +241,23 @@ export class Persistence {
     return this.#mirrors && this.#options.cookieWinsOnConflict;
   }
 
-  /** Only a new registration can start over after deletion. A timer must never do so. */
-  reconcileRemovedCookie() {
+  /** Reconcile explicit writes without letting background timers revive an old visitor. */
+  reconcileRegistration() {
+    if (this.#disabled || this.#backend !== cookieBackend) {
+      return false;
+    }
+    const text = cookieBackend.read(this.name);
+    // A local reset clears both the stored cookie and the observation cache.
+    const previous = this.#seen.get(this.name) ?? null;
+    if (text === previous) {
+      return false;
+    }
+    // A pending identify may already have advanced beyond the last saved visitor.
     if (
-      this.#disabled ||
-      this.#backend !== cookieBackend ||
-      (!this.#seen.get(this.name) &&
-        this.props[stored.distinctId] !== undefined) ||
-      !this.isErased
+      text &&
+      previous &&
+      recordOf(parseJson(text))[stored.distinctId] ===
+        recordOf(parseJson(previous))[stored.distinctId]
     ) {
       return false;
     }

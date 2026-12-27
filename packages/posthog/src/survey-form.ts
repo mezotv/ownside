@@ -80,12 +80,12 @@ export class SurveyForm {
   }
   #resume(): Progress | undefined {
     const { progress: store } = this.#parts;
-    const progress = store.read(this.#survey);
+    const progress = store.read(this.#survey, this.#options.submissionId);
     const index = progress?.lastQuestionIndex ?? 0;
     if (index >= 0 && index < this.#survey.questions.length) {
       return progress;
     }
-    store.clear(this.#survey);
+    store.clear(this.#survey, this.#options.submissionId);
   }
 
   /** Show the same step in another language, and keep what was typed. */
@@ -173,7 +173,10 @@ export class SurveyForm {
     );
   }
   #current() {
-    if (!this.#options.sameVisitor || this.#options.sameVisitor()) {
+    if (
+      (!this.#options.sameVisitor || this.#options.sameVisitor()) &&
+      this.#parts.progress.active(this.#survey, this.#options.submissionId)
+    ) {
       return true;
     }
     this.#options.onClose();

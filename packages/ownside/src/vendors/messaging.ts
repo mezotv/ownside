@@ -110,7 +110,6 @@ export const pendo = (options: Settings<typeof createPendo>) =>
 export const wisepops = (options: Settings<typeof createWisepops>) =>
   named({
     account: options.siteId,
-    countsFirstPage: true,
     name: "wisepops",
     open: (consent) =>
       createWisepops({

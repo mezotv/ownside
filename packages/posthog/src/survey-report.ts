@@ -2,6 +2,7 @@ import type { FeatureFlags } from "./flags.js";
 import type { Host } from "./host.js";
 import { describeAnswers, hasAnswer, nameSurvey } from "./survey-answers.js";
 import type { Submission } from "./survey-answers.js";
+import { repeats } from "./survey-model.js";
 import type { Survey } from "./survey-model.js";
 import { claimAbandoned } from "./survey-progress.js";
 import type { Progress, ProgressStore } from "./survey-progress.js";
@@ -24,8 +25,28 @@ export interface SurveyEventDetail {
   position?: Record<string, string>;
   surveyId: string;
 }
-export const announce = (name: string, detail: SurveyEventDetail) =>
-  window.dispatchEvent(new CustomEvent(name, { detail }));
+
+// Keep routing between open forms private. The page still receives just the
+// survey ID on PHSurveySent and PHSurveyClosed.
+const submissions = new WeakMap<Event, string>();
+export const announce = (
+  name: string,
+  detail: SurveyEventDetail,
+  submissionId?: string
+) => {
+  const event = new CustomEvent(name, { detail });
+  if (submissionId) {
+    submissions.set(event, submissionId);
+  }
+  return window.dispatchEvent(event);
+};
+
+export const isAbout = (event: Event, { id }: Survey, submissionId: string) => {
+  // SAFETY: Only survey page events are routed here, and each names its survey.
+  const { detail } = event as CustomEvent<SurveyEventDetail | null>;
+  const source = submissions.get(event);
+  return detail?.surveyId === id && (!source || source === submissionId);
+};
 
 /** Check both the queued visitor and, once built, the response event's owner. */
 export type SurveyVisitor = (properties?: Properties) => boolean;
@@ -73,7 +94,7 @@ export class SurveyReport {
       markSeen(survey);
     }
     if (isCompleted) {
-      this.#progress.clear(survey);
+      this.#progress.clear(survey, submission.submissionId);
     }
     // Capture reconciles the cookie while building the event. Validate the resulting ID
     // before the engine marks this survey seen or sends any answers.
@@ -103,7 +124,12 @@ export class SurveyReport {
       markSeen(survey);
     }
     if (isCompleted) {
-      announce(pageEvents.sent, { surveyId: survey.id });
+      this.#progress.finish(survey);
+      announce(
+        pageEvents.sent,
+        { surveyId: survey.id },
+        submission.submissionId
+      );
       this.#flags.reloadFeatureFlags();
     }
   }
@@ -128,14 +154,19 @@ export class SurveyReport {
   dismissed(
     survey: Survey,
     language: string | undefined,
+    submissionId: string,
     sameVisitor?: SurveyVisitor
   ) {
     const described = this.#unfinished(
       survey,
-      this.#progress.read(survey),
+      this.#progress.read(survey, submissionId),
       language
     );
-    this.#progress.clear(survey);
+    if (sameVisitor && !sameVisitor()) {
+      return;
+    }
+    this.#progress.clear(survey, submissionId);
+    this.#progress.finish(survey);
     markSeen(survey);
     this.#host.capture(
       surveyEvents.dismissed,
@@ -146,13 +177,16 @@ export class SurveyReport {
       undefined,
       sameVisitor ? { resolved: sameVisitor } : undefined
     );
-    announce(pageEvents.closed, { surveyId: survey.id });
+    announce(pageEvents.closed, { surveyId: survey.id }, submissionId);
   }
   /** Report surveys that the visitor started and leaves behind. */
   abandoned(surveys: readonly Survey[]) {
     for (const survey of surveys) {
       if (!this.#host.capturing) {
         return;
+      }
+      if (!repeats(survey) && this.#progress.finished(survey)) {
+        continue;
       }
       const progress = this.#progress.read(survey);
       if (progress?.surveySubmissionId && claimAbandoned(survey)) {

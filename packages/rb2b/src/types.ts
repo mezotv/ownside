@@ -16,7 +16,7 @@ export interface LiveIntentClient {
     resolve: string[];
   }) => Promise<Record<string, Value>>;
 }
-/** `liveIntent` of `@ownside/liveintent` has this form. */
+/** RB2B supplies the lookup settings. Your factory supplies the LiveIntent app ID. */
 export type LiveIntentFactory = (options: {
   identityResolutionConfig: { publisherId: number };
   sync: false;
@@ -57,7 +57,7 @@ export interface Rb2bOptions {
   identity?: {
     /** Request `alocdn.com`. */
     alocdn?: boolean;
-    /** Pass `liveIntent` of `@ownside/liveintent`. */
+    /** Call `createLiveIntent({ ...options, appId })` with your LiveIntent app ID. */
     liveIntent?: LiveIntentFactory;
     /** Request `a.usbrowserspeed.com`. */
     usBrowserSpeed?: boolean;

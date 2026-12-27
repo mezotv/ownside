@@ -1,6 +1,7 @@
 import { readStorage, writeStorage } from "@ownside/core/storage";
 
 import type { Host } from "./host.js";
+import { createId, isUuid } from "./identifiers.js";
 import type { Answer, Answers } from "./survey-answers.js";
 import type { SurveyVisitor } from "./survey-report.js";
 import { roundKey } from "./survey-state.js";
@@ -19,6 +20,7 @@ import type { Value } from "./values.js";
 
 /** Where a visitor stopped. The stored names are PostHog's own. */
 export interface Progress {
+  imported?: "linked" | "separate" | undefined;
   owner?: string | undefined;
   sameVisitor?: SurveyVisitor | undefined;
   hasSentAnswer?: boolean | undefined;
@@ -32,6 +34,9 @@ export interface Progress {
 }
 
 const keyOf = (round: SurveyRound) => roundKey("inProgressSurvey_", round);
+const completedKey = (round: SurveyRound) =>
+  // Older clients erase this prefix on reset and consent withdrawal too.
+  roundKey("seenSurvey_finished:", round);
 const abandonedKey = (round: SurveyRound) =>
   roundKey("abandonedSurvey_", round);
 
@@ -55,11 +60,13 @@ const readProgress = (text: string | null): Progress | undefined => {
   const snapshots = Object.entries(recordOf(saved.questionSnapshots)).flatMap(
     ([id, value]) => (isText(value) ? [[id, value] as const] : [])
   );
+  const link = isText(saved.importedId) ? "linked" : undefined;
   return {
     hasSentAnswer:
       saved.hasSentAnswer === undefined
         ? undefined
         : saved.hasSentAnswer === true,
+    imported: isText(saved.ownId) ? "separate" : link,
     lastQuestionIndex: numberOf(saved.lastQuestionIndex),
     owner: textOf(saved.owner),
     questionOrder: Array.isArray(saved.questionOrder)
@@ -68,9 +75,85 @@ const readProgress = (text: string | null): Progress | undefined => {
     questionSnapshots: Object.fromEntries(snapshots),
     responses: saved.responses ? Object.fromEntries(responses) : undefined,
     surveyLanguage: textOf(saved.surveyLanguage),
-    surveySubmissionId: textOf(saved.surveySubmissionId),
+    surveySubmissionId:
+      textOf(saved.ownId) ??
+      textOf(saved.importedId) ??
+      textOf(saved.surveySubmissionId),
     visitedIndices: listOf(saved.visitedIndices).filter(isNumber),
   };
+};
+
+// The shorter field names let us change a draft's link in place at full
+// quota. Keep a copy of the answers even before the new form's first save.
+const importFields = (id: string, state: "linked" | "separate") => ({
+  imported: undefined,
+  importedId: state === "linked" ? id : undefined,
+  ownId: state === "separate" ? id : undefined,
+  surveySubmissionId: undefined,
+});
+
+const isReservation = (text: string | null, slot: string) =>
+  text === "legacy" || text === `legacy:${slot}`;
+
+const retireImport = (slot: string) => {
+  // Only retirement writes :end. A late import cannot undo a close.
+  // Shrink in place first so even a failed marker write blocks resume.
+  writeStorage("localStorage", slot, "");
+  if (writeStorage("localStorage", `${slot}:end`, "")) {
+    writeStorage("localStorage", slot, null);
+  }
+};
+
+// Never write the round-wide slot. Deleting it closes the linked draft.
+// Replacing it with another submission leaves the original independent.
+const importDraft = (
+  key: string,
+  id: string,
+  draft: Progress,
+  text: string | null
+): Progress | undefined => {
+  const slot = `${key}:${id}`;
+  const ended = () => readStorage("localStorage", `${slot}:end`) !== null;
+  if (ended()) {
+    return;
+  }
+  const current = readStorage("localStorage", key);
+  const legacy = readProgress(current);
+  const matches =
+    legacy?.surveySubmissionId === id && legacy.owner === draft.owner;
+  if (!matches && draft.imported !== "separate") {
+    if (!draft.imported) {
+      return;
+    }
+    if (current === null) {
+      retireImport(slot);
+      return;
+    }
+    const replacement = legacy?.surveySubmissionId;
+    if (!replacement || !isUuid(replacement) || replacement === id) {
+      return;
+    }
+  }
+  const imported = matches ? "linked" : "separate";
+  if (draft.imported !== imported) {
+    // Preserve fields outside the render model when linking an existing
+    // submission copy, which may already occupy all remaining storage.
+    const saved = recordOf(
+      parseJson(isReservation(text, slot) ? current : (text ?? current))
+    );
+    const value = JSON.stringify({ ...saved, ...importFields(id, imported) });
+    if (
+      readStorage("localStorage", slot) !== text ||
+      readStorage("localStorage", key) !== current ||
+      !writeStorage("localStorage", slot, value)
+    ) {
+      return;
+    }
+  }
+  if (ended()) {
+    return;
+  }
+  return { ...draft, imported };
 };
 
 /** Report each unfinished survey as abandoned only once. */
@@ -85,12 +168,17 @@ export const claimAbandoned = (round: SurveyRound) => {
 
 /** Remember unfinished surveys, in memory when the browser refuses storage. */
 export class ProgressStore {
-  readonly #memory = new Map<string, Progress>();
-
+  readonly #held = new Set<string>();
+  readonly #finished = new Set<string>();
+  readonly #retired = new Set<string>();
   readonly #host: Host;
-  readonly #visitors = new Map<
+  // Several inline forms can be active in the same round.
+  readonly #submissions = new Map<
     string,
-    { submissionId: string | undefined; check: SurveyVisitor }
+    Map<
+      string,
+      { check: SurveyVisitor; memory: Progress | undefined; imported: boolean }
+    >
   >();
 
   constructor(host: Host) {
@@ -115,66 +203,230 @@ export class ProgressStore {
     return JSON.stringify([this.#host.config.token, this.#host.distinctId]);
   }
 
-  read(round: SurveyRound) {
-    const key = keyOf(round);
-    const saved =
-      this.#memory.get(key) ?? readProgress(readStorage("localStorage", key));
-    if (!saved?.owner) {
-      return saved;
-    }
-    const previous = this.#visitors.get(key);
-    if (previous && previous.submissionId === saved.surveySubmissionId) {
-      if (!previous.check()) {
-        this.clear(round);
+  get #local() {
+    const { persistence } = this.#host;
+    return !persistence.disabled && persistence.isLocal;
+  }
+
+  #stored(key: string, owner: string, id?: string, available = false) {
+    const legacy = readProgress(readStorage("localStorage", key));
+    const legacyId =
+      legacy?.owner === owner ? legacy.surveySubmissionId : undefined;
+    const lookup = (candidate: string) => {
+      const slot = `${key}:${candidate}`;
+      if (this.#retired.has(slot) || (available && this.#held.has(slot))) {
         return;
       }
-      return { ...saved, sameVisitor: previous.check };
+      const text = readStorage("localStorage", slot);
+      const source = legacyId === candidate;
+      const linked = readStorage("localStorage", `${slot}:imported`) === "true";
+      if (linked && text === null) {
+        return;
+      }
+      const reserved = isReservation(text, slot);
+      const draft =
+        source && (text === null || reserved) ? legacy : readProgress(text);
+      if (draft?.owner !== owner || draft.surveySubmissionId !== candidate) {
+        return;
+      }
+      if (!source && linked && !draft.imported) {
+        return importDraft(
+          key,
+          candidate,
+          { ...draft, imported: "linked" },
+          text
+        );
+      }
+      return source || draft.imported
+        ? importDraft(key, candidate, draft, text)
+        : draft;
+    };
+    if (id) {
+      return lookup(id);
     }
-    // A reload can resume the draft only for the visitor and project that wrote it.
-    const check = this.visitor();
-    if (saved.owner !== this.#owner) {
+    // Submission IDs are time-ordered UUIDs. Prefer the newest scoped
+    // draft before falling back to a matching round-wide record.
+    try {
+      const prefix = `${key}:`;
+      const ids = Object.keys(globalThis.localStorage)
+        .filter((name) => name.startsWith(prefix))
+        .map((name) => name.slice(prefix.length))
+        .filter(isUuid)
+        .toSorted((first, second) => second.localeCompare(first));
+      for (const candidate of ids) {
+        const draft = lookup(candidate);
+        if (draft) {
+          return draft;
+        }
+      }
+      if (legacyId && isUuid(legacyId) && !ids.includes(legacyId)) {
+        return lookup(legacyId);
+      }
+    } catch {
+      // The browser may refuse access to storage.
+    }
+  }
+
+  #remember(
+    key: string,
+    id: string,
+    check: SurveyVisitor,
+    memory?: Progress,
+    linked = false
+  ) {
+    let submissions = this.#submissions.get(key);
+    if (!submissions) {
+      submissions = new Map();
+      this.#submissions.set(key, submissions);
+    }
+    // Unqualified reads follow the last active form on this page.
+    const imported = linked || submissions.get(id)?.imported === true;
+    submissions.delete(id);
+    submissions.set(id, { check, imported, memory });
+  }
+
+  /** Another tab may have closed an imported form while this one was open. */
+  active(round: SurveyRound, id: string) {
+    const key = keyOf(round);
+    if (!this.#submissions.get(key)?.get(id)?.imported) {
+      return true;
+    }
+    return this.#local && this.#stored(key, this.#owner, id) !== undefined;
+  }
+
+  /** A live form keeps its submission until it is disposed. */
+  hold(round: SurveyRound, signal: AbortSignal, completed = false) {
+    const progress = completed ? undefined : this.#read(round, undefined, true);
+    const id = progress?.surveySubmissionId ?? createId();
+    const slot = `${keyOf(round)}:${id}`;
+    this.#held.add(slot);
+    signal.addEventListener("abort", () => this.#held.delete(slot), {
+      once: true,
+    });
+    return { id, progress };
+  }
+
+  #lookup(key: string, submissionId?: string, available = false) {
+    const submissions = this.#submissions.get(key);
+    const id =
+      submissionId ??
+      (submissions &&
+        [...submissions.keys()].findLast(
+          (candidate) => !available || !this.#held.has(`${key}:${candidate}`)
+        ));
+    return { id, previous: id ? submissions?.get(id) : undefined };
+  }
+
+  read(round: SurveyRound, submissionId?: string) {
+    return this.#read(round, submissionId, false);
+  }
+
+  #read(
+    round: SurveyRound,
+    submissionId: string | undefined,
+    available: boolean
+  ) {
+    const key = keyOf(round);
+    const { id, previous } = this.#lookup(key, submissionId, available);
+    if (previous && !previous.check()) {
+      this.clear(round, id);
       return;
     }
-    this.#visitors.set(key, { check, submissionId: saved.surveySubmissionId });
+    if (previous?.memory && id && !this.active(round, id)) {
+      return;
+    }
+    const check = previous?.check ?? this.visitor();
+    const owner = this.#owner;
+    const saved =
+      previous?.memory ??
+      (this.#local ? this.#stored(key, owner, id, available) : undefined);
+    if (
+      !saved?.surveySubmissionId ||
+      saved.owner !== owner ||
+      (id && saved.surveySubmissionId !== id)
+    ) {
+      return;
+    }
+    this.#remember(
+      key,
+      saved.surveySubmissionId,
+      check,
+      previous?.memory,
+      Boolean(saved.imported)
+    );
     return { ...saved, sameVisitor: check };
   }
-  write(round: SurveyRound, progress: Progress, sameVisitor?: SurveyVisitor) {
+
+  write(round: SurveyRound, progress: Progress, check = this.visitor()) {
     const key = keyOf(round);
-    if (sameVisitor) {
-      if (!sameVisitor()) {
-        return;
-      }
-      this.#visitors.set(key, {
-        check: sameVisitor,
-        submissionId: progress.surveySubmissionId,
-      });
-      progress.owner = this.#owner;
-      const { persistence } = this.#host;
-      // Never copy a cookie-only or in-memory visitor ID into local storage.
-      if (persistence.disabled || !persistence.isLocal) {
-        this.#memory.set(key, progress);
-        return;
-      }
-    } else {
-      this.#visitors.delete(key);
+    const id = progress.surveySubmissionId;
+    if (!id || !check()) {
+      return;
     }
-    if (writeStorage("localStorage", key, JSON.stringify(progress))) {
-      this.#memory.delete(key);
-    } else {
-      this.#memory.set(key, progress);
+    const draft = { ...progress, owner: this.#owner };
+    const imported = this.#submissions.get(key)?.get(id)?.imported;
+    const state =
+      imported && this.#local
+        ? this.#stored(key, draft.owner, id)?.imported
+        : undefined;
+    if (imported && !state) {
+      return;
+    }
+    const stored =
+      this.#local &&
+      writeStorage(
+        "localStorage",
+        `${key}:${id}`,
+        JSON.stringify(state ? { ...draft, ...importFields(id, state) } : draft)
+      );
+    this.#remember(key, id, check, stored ? undefined : draft);
+  }
+
+  clear(round: SurveyRound, id: string | undefined) {
+    const key = keyOf(round);
+    const submissions = this.#submissions.get(key);
+    const imported = id && submissions?.get(id)?.imported;
+    if (!id || !submissions?.delete(id)) {
+      return;
+    }
+    if (!submissions.size) {
+      this.#submissions.delete(key);
+    }
+    const slot = `${key}:${id}`;
+    if (!this.#local) {
+      return;
+    }
+    if (imported) {
+      this.#retired.add(slot);
+      retireImport(slot);
+      return;
+    }
+    if (!writeStorage("localStorage", slot, null)) {
+      this.#retired.add(slot);
     }
   }
-  clear(round: SurveyRound) {
-    const key = keyOf(round);
-    this.#visitors.delete(key);
-    this.#memory.delete(key);
-    writeStorage("localStorage", key, null);
+
+  finish(round: SurveyRound) {
+    const key = completedKey(round);
+    if (!this.#local || !writeStorage("localStorage", key, "true")) {
+      this.#finished.add(key);
+    }
   }
+
+  finished(round: SurveyRound) {
+    const key = completedKey(round);
+    return (
+      this.#finished.has(key) ||
+      (this.#local && readStorage("localStorage", key) === "true")
+    );
+  }
+
   isStarted(round: SurveyRound) {
     return this.read(round)?.surveySubmissionId !== undefined;
   }
   forget() {
-    this.#memory.clear();
-    this.#visitors.clear();
+    this.#finished.clear();
+    this.#retired.clear();
+    this.#submissions.clear();
   }
 }

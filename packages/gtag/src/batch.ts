@@ -151,14 +151,36 @@ export const batching = (
     batch = undefined;
     return current;
   };
-  const flush = () => {
-    const { entries } = take() ?? { entries: [] };
-    const [first] = entries;
-    if (entries.length > 1) {
-      send(encodeBatch(entries.map(cleaned), claim()), first?.container);
-    } else if (first) {
-      single(first);
+  const sendGroup = (group: Entry[]) => {
+    const [first] = group;
+    if (first) {
+      send(
+        group.length === 1
+          ? encodeSingle(first, claim())
+          : encodeBatch(group, claim()),
+        first.container
+      );
     }
+  };
+  const flush = () => {
+    const current = take();
+    if (!current) {
+      return;
+    }
+    // Consent can split a batch. Keep consecutive requests together in event order.
+    let group: Entry[] = [];
+    let previous: string | undefined;
+    for (const original of current.entries) {
+      const entry = cleaned(original);
+      const key = encodeQuery(entry.request);
+      if (key !== previous && group.length) {
+        sendGroup(group);
+        group = [];
+      }
+      previous = key;
+      group.push(entry);
+    }
+    sendGroup(group);
   };
   const fits = (key: string, size: number) =>
     batch?.key === key &&

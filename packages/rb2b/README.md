@@ -11,16 +11,23 @@ Import `rb2b` from `ownside` and add `rb2b(options)` to the `vendors` array in [
 RB2B connects visitors with people and companies. Create the client after the visitor grants permission.
 
 ```ts
-import { liveIntent } from "@ownside/liveintent";
+import { createLiveIntent } from "@ownside/liveintent";
 import { createRb2b } from "@ownside/rb2b";
 
 const client = createRb2b({
   accountKey: "YOUR_ACCOUNT_KEY",
   geography: { ipApiKey: "KEY_FROM_YOUR_SCRIPT" },
-  identity: { alocdn: true, liveIntent, usBrowserSpeed: true },
+  identity: {
+    alocdn: true,
+    liveIntent: (options) =>
+      createLiveIntent({ ...options, appId: "YOUR_LIVEINTENT_APP_ID" }),
+    usBrowserSpeed: true,
+  },
 });
 client.assignIdentity("customer-42");
 ```
+
+Replace `YOUR_LIVEINTENT_APP_ID` with your LiveIntent app ID. Omit `liveIntent` to skip that lookup.
 
 The client waits three seconds, finds the visitor's location, asks the chosen partners, and sends one visit. The visit leaves no sooner than six seconds after that wait. `collect()` sends that visit as soon as the location is known. `flush()` waits for running requests, not for timers. `dispose()` removes the timers.
 

@@ -88,7 +88,15 @@ export const microsoftUet = (options: Settings<typeof createMicrosoftUet>) =>
         disableVisibilityEvents: true,
         enableAutoSpaTracking: false,
       }),
-    page: (client) => client.pageView(),
+    page: (client) => {
+      // UET resolves the embedding page as a unit. A virtual path would
+      // splice a child route onto the embedding origin.
+      if (window === window.top) {
+        client.pageView(location.pathname + location.search);
+      } else {
+        client.event("page_view");
+      }
+    },
     purpose: "marketing",
     refuse: (client) => client.setConsent(false),
     send: (client, { event, payload }) =>
@@ -154,9 +162,11 @@ export const snapchat = (options: Settings<typeof createSnapchat>) =>
       }),
   });
 
-export const theTradeDesk = (options: Settings<typeof createTheTradeDesk>) =>
-  named({
-    account: options.advertiserId ?? options.pixelIds?.toString(),
+export const theTradeDesk = (options: Settings<typeof createTheTradeDesk>) => {
+  const advertiser = options.advertiserId?.toString().trim();
+  const merchant = options.merchantId?.toString().trim();
+  return named({
+    account: advertiser || (merchant && `merchant:${merchant}`),
     name: "the-trade-desk",
     names: {
       add_to_cart: "addtocart",
@@ -172,6 +182,7 @@ export const theTradeDesk = (options: Settings<typeof createTheTradeDesk>) =>
     send: (client, { event, payload }) =>
       client.track({ ...payload, event_name: event }),
   });
+};
 
 export const tiktok = (options: Settings<typeof createTikTokPixel>) =>
   named({

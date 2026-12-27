@@ -57,7 +57,7 @@ A second call returns the current installation. Pass `chatId` to `installFrontCh
 ## Data and consent
 
 - Consent defaults to granted. Pass `consent: false` to send and store nothing until `consent(true)`. Commands wait until then. Withdrawal closes the connection and removes the widget.
-- `consent(false)` deletes what this and earlier visits stored for Front Chat on this origin: storage names that start with `createFrontChat:` and the older cookies. This also applies with `storage: false`, before any grant and after `dispose()`. A visitor who agrees later starts a new conversation. The option `consent: false` on page load only means that there is no answer yet. It deletes nothing, so call `consent(false)` when the visitor refuses. The call also works in a browser that blocks storage.
+- `consent(false)` deletes what this and earlier visits stored for Front Chat on this origin: storage names that start with `frontChat:` and the older cookies. This also applies with `storage: false`, before any grant and after `dispose()`. A visitor who agrees later starts a new conversation. The option `consent: false` on page load only means that there is no answer yet. It deletes nothing, so call `consent(false)` when the visitor refuses. The call also works in a browser that blocks storage.
 - The widget contacts Front on page load, even if the visitor never opens it. This registers a visitor and a conversation.
 - Front receives the page address, the browser's language and user agent with messages, the visitor details that you pass, and a report of each command and of some clicks.
 - Browser storage holds the visitor and conversation IDs, the state of the chatbot, and what the visitor read or dismissed. The names are those of the original, so a returning visitor keeps the conversation. Values in the older `fcuid`, `fccid` and `frontChatChannelToken` cookies are read too.
@@ -70,7 +70,7 @@ The [reference cases](https://ownside.dev/docs/guides/verification) pin version 
 
 Not included, with the reason:
 
-- Bugsnag error reports and Datadog session monitoring describe Front's own script to Front, so they are vendor-internal. The same holds for `createFrontChat:tabId` in session storage, which only labels those reports.
+- Bugsnag error reports and Datadog session monitoring describe Front's own script to Front, so they are vendor-internal. The same holds for `frontChat:tabId` in session storage, which only labels those reports.
 - Admin previews, the preview chatbot and debug commands work only inside Front's settings pages. `triggerMessage` is accepted and does nothing outside `frontapp.com`, as in the original.
 - Scripts inside help articles are account-authored code. They do not run.
 - Chatbot flows, office hours routing, AI answers and email delivery run on Front's servers. The widget draws their results.

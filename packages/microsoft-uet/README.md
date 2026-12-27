@@ -6,6 +6,22 @@ An experimental, independent implementation of the [Microsoft Advertising UET ta
 
 Import `microsoftUet` from `ownside` and add `microsoftUet(options)` to the `vendors` array in [`createOwnside`](https://ownside.dev/docs/reference/events). Use the client options below and set consent on the handler. This integration starts with **marketing** consent. All five standard events keep their names. The handler forwards page views. For custom events, include `shareWith: ["microsoft-uet"]` in the declaration.
 
+After marketing consent, the handler sends Microsoft the initial page address and each single-page route it tracks. **Query strings are included by default.** If your query strings can contain private values, set `removeQueryFromUrls: true` before upgrading or enabling the handler. This keeps the path for route counts. It cannot recall addresses sent earlier.
+
+In an iframe, the handler reports one page load. UET uses the embedding page’s address when available and falls back to the frame’s address otherwise. The handler skips virtual page views for routes inside the frame. UET image requests omit the HTTP `Referer` header.
+
+**Before starting UET, remove `bat_debug` from the address and clear any existing `_uetdbg` session cookie.** If you use Microsoft’s debugger, use a dedicated test ID. UET reads a 13-digit number or lowercase UUID from `bat_debug` at startup, even with `removeQueryFromUrls: true`. It can write the cookie before it processes UET ad-storage consent. Denying ad storage leaves the cookie in place and still allows the startup ID to reach Microsoft as `dbg` on the initial page, later routes and conversions.
+
+Removing the parameter after startup leaves the ID in memory. Stop the client, remove the parameter, clear the cookie and restart. Without the parameter, UET can reuse the cookie value as `dbg` when ad storage is allowed. Withdrawing Ownside marketing consent stops the integration and clears its cookies.
+
+**URL fragments can still reach Microsoft.** Even with query removal enabled, forwarded conversion events can include the fragment (the part after `#`) in the `p` field. Keep private values out of fragments or remove them from the address before starting UET or sending events.
+
+```ts
+import { microsoftUet } from "ownside";
+
+const uetVendor = microsoftUet({ id: "99000001", removeQueryFromUrls: true });
+```
+
 ## Typed client
 
 Create a client in a browser context after the visitor grants permission. It sends no page load until you call `pageView()`.
@@ -48,7 +64,7 @@ Set `errorBeaconLevel` to 1 to report rejected events to Microsoft. A rejected e
 - `consent` defaults to granted. Pass `consent: false` to send and store nothing until `setConsent(true)`. Commands issued while denied are discarded. `setConsent(false)` stops the tag and deletes its cookies and their local storage backups, including those of earlier visits, also if consent was never granted on this page. `consent: false` at the start means that the visitor has not answered yet and deletes nothing.
 - Tags that the page creates with `new UET(o)` or `UET_init` follow the consent of the installation. While denied they drop commands. A page load that they were asked for is sent once consent is granted.
 - UET consent mode is a separate setting. `uet.consentMode("default", "denied")` or `uetq.push("consent", "default", { ad_storage: "denied" })` still sends events, but to `bat.bing.net` and without any identifier from cookies or local storage. Values that the page supplies are still sent: `vid`, `pid` and whatever its address contains, such as an ad click ID. A `wait_for_update` holds the first events for up to 10 seconds.
-- Each page event includes the page address, referrer, title, language, screen size, load time and a hash of the plugin names. Set `removeQueryFromUrls` to drop query strings.
+- Each page event includes the page address, referrer, title, language, screen size, load time and a hash of the plugin names. Set `removeQueryFromUrls` to drop query strings. This option leaves URL fragments intact and still allows a valid `bat_debug` value through as `dbg`.
 - The tag stores a session ID (`_uetsid`, one day), a visitor ID (`_uetvid`, 390 days) and ad click IDs (`_uetmsclkid` and `_uetclxid`, 90 days). Set `storeConvTrackCookies: false` to store none of them.
 - A cookie named `_uetmsdns` with the value 1 stops all sending. Use `msDnsCookie` to choose another name.
 - Page hide and page show events use `sendBeacon`, with an image as the fallback. Requests are not retried.

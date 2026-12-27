@@ -153,11 +153,27 @@ const createClient = (options: UmamiOptions) => {
     }
   };
 
+  let visits: ReturnType<typeof measureVisits> | undefined;
+  const updatePage = () => {
+    const next = cleanAddress(location.href);
+    if (next === url) {
+      return false;
+    }
+    visits?.next();
+    referrer = url;
+    url = next;
+    return true;
+  };
+
   const track = async (
     event?: string | Fields | PayloadBuilder,
     data?: Fields
   ) => {
     if (event === undefined) {
+      // Manual views also cover changes the history observer misses, such as a hash.
+      if (current) {
+        updatePage();
+      }
       await queue(pageFields());
     } else if (isCallable(event)) {
       await queue(event(pageFields()));
@@ -182,20 +198,13 @@ const createClient = (options: UmamiOptions) => {
 
   const observePage = (signal: AbortSignal) => {
     const views = unlessOff(options.autoPageview);
-    const visits = whenOn(options.performance)
+    visits = whenOn(options.performance)
       ? measureVisits(signal, (measurements) => {
           sendAutomatic({ ...pageFields(), ...measurements }, "performance");
         })
       : undefined;
     const move = () => {
-      const next = cleanAddress(location.href);
-      if (next === url) {
-        return;
-      }
-      visits?.next();
-      referrer = url;
-      url = next;
-      if (views) {
+      if (updatePage() && views) {
         // Frameworks often set the new title shortly after they change the address.
         later(signal, navigationDelay, () => {
           sendAutomatic(pageFields());
@@ -232,6 +241,7 @@ const createClient = (options: UmamiOptions) => {
     signal.addEventListener("abort", () => {
       cache = undefined;
       current = undefined;
+      visits = undefined;
       identity = options.distinctId || undefined;
       reportError = undefined;
     });

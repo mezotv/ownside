@@ -135,6 +135,8 @@ export class Client {
   readonly #processors: EventProcessor[] = [];
   readonly #processing: TaskBuffer;
   readonly #losses = new Map<string, number>();
+  /** Set when WebVitals observes a pageload. Sampling still belongs to tracing. */
+  hasVitalPageLoad = false;
   readonly logs: TelemetryBuffer<"log">;
   readonly metrics: TelemetryBuffer<"trace_metric">;
 

@@ -8,7 +8,13 @@ import type { Activity } from "./activity.js";
 import { campaignOf } from "./addresses.js";
 import { startCapture } from "./capture.js";
 import type { CaptureOptions, RumEvent } from "./capture.js";
-import { copyEvent, isStandard, readEvent, standard } from "./catalog.js";
+import {
+  copyEvent,
+  isFilled,
+  isStandard,
+  readEvent,
+  standard,
+} from "./catalog.js";
 import type { Schema } from "./catalog.js";
 import { createReporter } from "./issues.js";
 import type { Issue, Status } from "./issues.js";
@@ -716,7 +722,7 @@ export const createOwnside = <
         );
       }
       const id = readId();
-      if (id !== undefined && (!isText(id) || !id)) {
+      if (id !== undefined && !isFilled(id)) {
         return fail("invalid_event", "Expected a non-empty event ID.", "id");
       }
       const read = readEvent(fields, data, isShared && "currency" in fields);

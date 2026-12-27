@@ -8,7 +8,7 @@ import {
 import { installations as createRegistry } from "@ownside/core/lifecycle";
 import { request } from "@ownside/core/request";
 import { tryBeacon } from "@ownside/core/transport";
-import { observeVitals } from "@ownside/core/vitals";
+import { documentVisit, observeVitals } from "@ownside/core/vitals";
 import type { Metric, VitalNavigationType } from "@ownside/core/vitals";
 
 import { describeBrowser } from "./browser.js";
@@ -123,7 +123,7 @@ export const createCloudflareWebAnalytics = (
     let typed = false;
     let view: PageView = {
       id: crypto.randomUUID(),
-      navigationType: "navigate",
+      navigationType: documentVisit().navigationType,
       referrer: document.referrer,
       time: 0,
       url: location.href,

@@ -511,12 +511,8 @@ export class SurveyDisplay {
         sameVisitor
       );
     }
-    if (
-      sameVisitor &&
-      !sameVisitor() &&
-      this.#parts.progress.read(survey)?.surveySubmissionId === submissionId
-    ) {
-      this.#parts.progress.clear(survey);
+    if (sameVisitor && !sameVisitor()) {
+      this.#parts.progress.clear(survey, submissionId);
     }
     return isCompleted;
   }

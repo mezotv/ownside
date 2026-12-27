@@ -216,8 +216,8 @@ export interface Schema {
   shareWith: readonly string[];
 }
 
-const isFilled = (value: Value): value is string =>
-  isText(value) && value !== "";
+export const isFilled = (value: Value): value is string =>
+  isText(value) && value !== "" && Object(value) !== value;
 const isFilledList = (value: Value): value is string[] =>
   // Copying first turns a hole into undefined.
   Array.isArray(value) && [...value].every(isFilled);
@@ -284,7 +284,7 @@ type Check = (value: Value) => boolean;
 const checks = new Map<string, Check>([
   ["amount", isAmount],
   ["boolean", isFlag],
-  ["currency", (value) => isText(value) && /^[A-Z]{3}$/u.test(value)],
+  ["currency", (value) => isFilled(value) && /^[A-Z]{3}$/u.test(value)],
   ["number", isFinite],
   ["string", isFilled],
 ]);
@@ -320,7 +320,7 @@ const copyItems = (list: Value, removed: Set<string>): Invalid | Value[] => {
     if (!isFields(item)) {
       return { field, message: `Expected ${field} to be an object.` };
     }
-    const { id } = item;
+    const id = Object.hasOwn(item, "id") ? item.id : undefined;
     if (!isFilled(id)) {
       return {
         field: `${field}.id`,
@@ -380,7 +380,12 @@ export const readEvent = (
     Object.keys(source).filter((key) => !Object.hasOwn(fields, key))
   );
   for (const [name, field] of Object.entries(fields)) {
-    const read = readField(name, field, source[name], removed);
+    const read = readField(
+      name,
+      field,
+      Object.hasOwn(source, name) ? source[name] : undefined,
+      removed
+    );
     if ("message" in read) {
       return read;
     }

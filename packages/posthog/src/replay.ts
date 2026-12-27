@@ -40,6 +40,7 @@ export class Replay implements Feature {
   readonly #engine: Engine;
   #recorder: ReplayRecorder | undefined;
   #loading: PromiseWithResolvers<void> | undefined;
+  #stopUrls: (() => void) | undefined;
   #stopListening: (() => void) | undefined;
   #pending: ReplayStart | undefined;
   #waiting: Waiting | undefined;
@@ -128,11 +129,12 @@ export class Replay implements Feature {
       return;
     }
     if (this.#loading) {
+      this.#observeUrls();
       return;
     }
     const load: PromiseWithResolvers<void> = Promise.withResolvers();
     this.#loading = load;
-    const stopEvents = this.#engine.events.on(
+    this.#stopListening = this.#engine.events.on(
       "captured",
       ({ event, properties }) => {
         const rules = this.#settings;
@@ -158,20 +160,22 @@ export class Replay implements Feature {
         }
       }
     );
-    const hasUrls =
-      settings.urlTriggers.length ||
-      settings.groups.some((group) => group.urls.length > 0);
-    const stopUrls = hasUrls
-      ? watchAddress(() => this.#rememberUrl())
-      : undefined;
-    this.#stopListening = () => {
-      stopEvents();
-      stopUrls?.();
-    };
-    if (hasUrls) {
-      this.#rememberUrl();
-    }
+    this.#observeUrls();
     void this.#loadRecorder(load);
+  }
+  #observeUrls() {
+    const rules = this.#settings;
+    if (
+      rules &&
+      (rules.urlTriggers.length ||
+        rules.groups.some((group) => group.urls.length))
+    ) {
+      this.#stopUrls ??= watchAddress(() => this.#rememberUrl());
+      this.#rememberUrl();
+    } else {
+      this.#stopUrls?.();
+      this.#stopUrls = undefined;
+    }
   }
   #rememberUrl() {
     const rules = this.#settings;
@@ -213,6 +217,8 @@ export class Replay implements Feature {
     return this.#pending;
   }
   #cancelLoad() {
+    this.#stopUrls?.();
+    this.#stopUrls = undefined;
     this.#stopListening?.();
     this.#stopListening = undefined;
     this.#pending = undefined;

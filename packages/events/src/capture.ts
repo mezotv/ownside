@@ -133,10 +133,10 @@ const observePage = (
   }
   const take = observeTimings(options, signal, since);
   let started = performance.now();
-  let hidden = false;
+  let hidden = document.visibilityState === "hidden";
   let flushing = false;
   const flush = () => {
-    if (signal.aborted || hidden || flushing) {
+    if (signal.aborted || flushing) {
       return;
     }
     const now = performance.now();
@@ -146,7 +146,7 @@ const observePage = (
       errors = 0;
       rejections = 0;
     }
-    if (options.pageViews === true) {
+    if (!hidden && options.pageViews === true) {
       readings.push({
         data: { duration_ms: now - started },
         name: "page_leave",
@@ -169,7 +169,7 @@ const observePage = (
     hidden = true;
   };
   const show = () => {
-    if (hidden) {
+    if (hidden && document.visibilityState === "visible") {
       started = performance.now();
       hidden = false;
     }

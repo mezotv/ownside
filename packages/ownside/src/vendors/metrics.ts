@@ -94,14 +94,19 @@ export const sentry = (options: Settings<typeof createSentry>) =>
     rum({ sentry: api }, event) {
       // Native tracing owns vitals and its own sampling decision.
       if (event.name === "web_vitals") {
+        const { metric, value, rating } = event.data;
+        const client = api.getClient();
+        // INP and streamed layout/paint spans can stand alone. Other metrics
+        // need a pageload span, even with the WebVitals integration installed.
         if (
-          options.tracesSampler ||
-          options.tracesSampleRate !== undefined ||
-          options.tracing
+          client?.hub.tracer.enabled &&
+          client.getIntegrationByName("WebVitals") &&
+          (client.hasVitalPageLoad ||
+            metric === "INP" ||
+            (client.streaming && (metric === "CLS" || metric === "LCP")))
         ) {
           return;
         }
-        const { metric, value, rating } = event.data;
         api.metrics.distribution(`web_vitals.${metric}`, value, {
           attributes: { rating },
           unit: metric === "CLS" ? "none" : "millisecond",

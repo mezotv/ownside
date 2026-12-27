@@ -96,13 +96,13 @@ const createClient = (
       }
     }
     // A listener of a claim can dispose this client.
-    if (disposed) {
+    if (disposed && command.type !== "event") {
       return;
     }
     if (!isManaged && command.type !== "event" && command.type !== "get") {
       remembered.push(command);
     }
-    if (engine) {
+    if (engine && !disposed) {
       engine.execute(command);
     } else if (command.type === "event" && command.callback) {
       // Pages may continue only after the callback, for example with a navigation.

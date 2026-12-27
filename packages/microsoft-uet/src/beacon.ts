@@ -79,6 +79,9 @@ export class Beacons {
     image.width = 0;
     image.height = 0;
     image.alt = this.alt;
+    // A page with a permissive referrer policy could otherwise expose a
+    // frame path or a query removed from the event fields.
+    image.referrerPolicy = "no-referrer";
     this.pending.add(promise);
     this.container.append(image);
     image.src = `${url}&rn=${Math.floor(Math.random() * 1e6)}`;

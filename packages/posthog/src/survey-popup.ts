@@ -1,15 +1,14 @@
 import { element } from "@ownside/widget/dom";
 
 import { watchAddress } from "./history.js";
-import { createId } from "./identifiers.js";
 import { matchesPage } from "./survey-eligibility.js";
 import { SurveyForm } from "./survey-form.js";
 import type { SurveyParts } from "./survey-form.js";
 import { popupDelay } from "./survey-model.js";
 import type { Survey } from "./survey-model.js";
 import { closeButton, createActions, describe } from "./survey-parts.js";
-import { pageEvents } from "./survey-report.js";
-import type { SurveyEventDetail, SurveyVisitor } from "./survey-report.js";
+import { isAbout, pageEvents } from "./survey-report.js";
+import type { SurveyVisitor } from "./survey-report.js";
 import { place, popupPlacement } from "./survey-style.js";
 import type { Placement } from "./survey-style.js";
 import { textOf } from "./values.js";
@@ -34,12 +33,6 @@ export interface PopupOptions {
   properties?: Properties | undefined;
   survey: Survey;
 }
-
-const isAbout = (event: Event, { id }: Survey) => {
-  // SAFETY: Only the survey page events are routed here, and each names its survey.
-  const { detail } = event as CustomEvent<SurveyEventDetail | null>;
-  return detail?.surveyId === id;
-};
 
 /** Show a survey, then its thanks, and close it when the visitor is done. */
 export class SurveyPopup {
@@ -69,11 +62,16 @@ export class SurveyPopup {
     this.#parent = parent;
     this.#survey = options.survey;
     this.#language = options.language;
-    const progress = parts.progress.read(options.survey);
-    this.#sameVisitor = options.sameVisitor ?? progress?.sameVisitor;
-    this.#hadProgress = progress !== undefined;
-    this.#submissionId = progress?.surveySubmissionId || createId();
     const { signal } = this.#controller;
+    const { id, progress } = parts.progress.hold(
+      options.survey,
+      signal,
+      options.isCompleted
+    );
+    this.#sameVisitor =
+      options.sameVisitor ?? progress?.sameVisitor ?? parts.progress.visitor();
+    this.#hadProgress = progress !== undefined;
+    this.#submissionId = id;
     window.addEventListener(
       pageEvents.closed,
       (event) => this.#onClosed(event),
@@ -235,25 +233,29 @@ export class SurveyPopup {
   }
 
   #dismiss() {
-    if (this.#sameVisitor && !this.#sameVisitor()) {
-      this.#parts.progress.read(this.#survey);
+    if (
+      (this.#sameVisitor && !this.#sameVisitor()) ||
+      !this.#parts.progress.active(this.#survey, this.#submissionId)
+    ) {
+      this.#parts.progress.read(this.#survey, this.#submissionId);
       this.hide();
       return;
     }
     this.#parts.report.dismissed(
       this.#survey,
       this.#language,
+      this.#submissionId,
       this.#sameVisitor
     );
     this.#options.onDismissed?.();
   }
   #onClosed(event: Event) {
-    if (isAbout(event, this.#survey)) {
+    if (isAbout(event, this.#survey, this.#submissionId)) {
       this.hide();
     }
   }
   #onSent(event: Event) {
-    if (!isAbout(event, this.#survey)) {
+    if (!isAbout(event, this.#survey, this.#submissionId)) {
       return;
     }
     const { appearance } = this.#survey;

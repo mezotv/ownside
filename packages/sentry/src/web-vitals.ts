@@ -266,7 +266,24 @@ export const webVitalsIntegration = (
       const order: MetricName[] = ["LCP", "INP", "CLS"];
       for (const name of order) {
         if (name === "INP" ? measures("inp") : paints.includes(name)) {
-          observe([name], route, false);
+          // A shared observer can replay this visit before BrowserTracing starts its span.
+          let subscribing = true;
+          observe(
+            [name],
+            (metric) => {
+              if (subscribing) {
+                queueMicrotask(() => {
+                  if (!hub.signal.aborted) {
+                    route(metric);
+                  }
+                });
+              } else {
+                route(metric);
+              }
+            },
+            false
+          );
+          subscribing = false;
         }
       }
     } else if (streaming) {
@@ -299,6 +316,7 @@ export const webVitalsIntegration = (
     }
 
     client.on("afterStartPageLoadSpan", (span) => {
+      client.hasVitalPageLoad = true;
       pageloadSpan = span;
       open.add(span);
     });

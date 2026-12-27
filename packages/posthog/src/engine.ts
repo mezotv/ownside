@@ -472,9 +472,9 @@ export class Engine implements PropertySource {
       });
     }
   }
-  /** A fresh property write after cookie deletion belongs to a new visitor. */
+  /** Explicit writes follow the current cookie, even after replacement or deletion. */
   prepareRegistration() {
-    if (this.persistence.reconcileRemovedCookie()) {
+    if (this.persistence.reconcileRegistration()) {
       this.ensureId();
       this.adoptReplacedIdentity();
     }

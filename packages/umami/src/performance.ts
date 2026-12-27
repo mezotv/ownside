@@ -80,7 +80,7 @@ export const measureVisits = (
       ? Math.max(startTime - activation, 0)
       : undefined;
   const readNavigation = (entry: PerformanceEntry | undefined) => {
-    if (entry instanceof PerformanceNavigationTiming) {
+    if (isLoad && entry instanceof PerformanceNavigationTiming) {
       activation =
         "activationStart" in entry ? Number(entry.activationStart) : 0;
       values.ttfb = Math.max(entry.responseStart - activation, 0);

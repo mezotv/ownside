@@ -48,21 +48,30 @@ window.revnu.consent("granted");
 Revnu can answer the first event with a customer ID. Its script then loads `v1-id.js`, a pixel by Maverick Intelligence that starts RB2B and Vector to identify individual visitors. This is off by default. To use it, add the two packages and pass their factories:
 
 ```ts
-import { rb2b } from "@ownside/rb2b";
+import { createRb2b } from "@ownside/rb2b";
 import { identification, createRevnu } from "@ownside/revnu";
-import { vectorPixel } from "@ownside/vector";
+import { createVector } from "@ownside/vector";
 
 createRevnu({
   identification: identification({
     customerId: "42",
-    rb2b: { companyKey: "COMPANY_KEY", create: rb2b, peopleKey: "PEOPLE_KEY" },
-    vector: vectorPixel,
+    rb2b: {
+      companyKey: "COMPANY_KEY",
+      create: (options) =>
+        createRb2b({
+          ...options,
+          geography: { ipApiKey: "KEY_FROM_YOUR_SCRIPT" },
+        }),
+      peopleKey: "PEOPLE_KEY",
+    },
+    vector: createVector,
   }),
   siteKey: "rk_your_site_key",
 });
 ```
 
-- The keys belong to Maverick's RB2B account. `peopleKey` is `PLUS_KEY` and `companyKey` is `PRO_KEY` in `v1-id.js`. Leave out `rb2b` or `vector` to use only the other one.
+- Replace `KEY_FROM_YOUR_SCRIPT` with the ip-api.com key from the RB2B script, or pass your own location function as `geography`. The key sends the visitor’s IP address to ip-api.com. RB2B’s default geofence requires a US location.
+- The account keys belong to Maverick's RB2B account. `peopleKey` is `PLUS_KEY` and `companyKey` is `PRO_KEY` in `v1-id.js`. Leave out `rb2b` or `vector` to use only the other one.
 - Leave out `customerId` to use the ID from Revnu's reply. `onIdentify` receives that ID, once, with or without this module.
 - The account's settings come from `https://revnu.com/pixel-config/<ID>.json` as data. They decide on which domains and paths the services run, and whether Vector does. Without settings nothing starts.
 - `installRevnu` also exposes `window.maverick` with `identify`, `trackingAllowed` and `vendorAllowed`.

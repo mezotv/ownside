@@ -36,6 +36,7 @@ export type {
   NavigationEntry,
   SoftNavigationEntry,
 } from "./vitals-entries.js";
+export { documentVisit } from "./vitals-page.js";
 export { describeNode } from "./vitals-entries.js";
 export type {
   BasicMetric,
@@ -214,9 +215,12 @@ const connect = (
     observer?.observe(init);
   }
 
-  const finalize = (includeLcp: boolean) => {
+  const drain = () => {
     deliver(observer?.takeRecords() ?? []);
     schedule.settle();
+  };
+  const finalize = (includeLcp: boolean) => {
+    drain();
     each((tracker, name) => {
       if (includeLcp || name !== "LCP") {
         tracker.finalize?.();
@@ -244,7 +248,7 @@ const connect = (
     },
     { capture: true, signal }
   );
-  return () => finalize(true);
+  return { drain, finalize: () => finalize(true) };
 };
 
 const runVitals = (
@@ -307,7 +311,8 @@ const runVitals = (
       context,
       new Set(options.metrics ?? allMetrics)
     );
-    finalize = connect(trackers, context, durationThreshold);
+    const connection = connect(trackers, context, durationThreshold);
+    finalize = shared ? connection.drain : connection.finalize;
   };
   try {
     whenActivated(start, signal);
@@ -396,6 +401,7 @@ export const shareVitals = (since = 0) => {
   );
 
   const subscribe: typeof observeVitals = (notify, options = {}) => {
+    const { idPrefix } = options;
     const interim = select(options.reportAllChanges);
     const soft = select(options.softNavigations);
     const sent = new Map<MetricName, { id: string; value: number }>();
@@ -418,9 +424,7 @@ export const shareVitals = (since = 0) => {
         notify({
           ...metric,
           delta: value - (last ?? 0),
-          id: options.idPrefix
-            ? id.replace(/^v6-/u, `${options.idPrefix}-`)
-            : id,
+          id: idPrefix === undefined ? id : id.replace(/^v6/u, () => idPrefix),
         });
       } catch (error) {
         globalThis.reportError?.(error);
@@ -444,7 +448,12 @@ export const shareVitals = (since = 0) => {
         listeners.delete(receive);
       },
       // A vendor's timeout must not end LCP for other subscribers.
-      finalize: () => replay(true),
+      finalize() {
+        if (listeners.has(receive)) {
+          source.finalize();
+          replay(true);
+        }
+      },
     };
   };
   return {
