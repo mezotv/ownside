@@ -1,3 +1,5 @@
+import type { observeVitals } from "@ownside/core/vitals";
+
 import type { Bus } from "./bus.js";
 import { createBus } from "./bus.js";
 import type { Context } from "./context.js";
@@ -30,6 +32,8 @@ interface Started {
   session?: Session;
 }
 export interface RuntimeOptions {
+  /** Share the page's existing vitals observer when supplied. */
+  measureVitals?: typeof observeVitals | undefined;
   hubspot: HubSpotOptions;
   hosts: LuckyOrangeHosts;
   /** Turns on live view and chat, which signs in at the message server with this secret. */
@@ -54,7 +58,13 @@ export const startRuntime = (
   signal: AbortSignal,
   shared: Bus,
   settings: Settings,
-  { hosts, realtimeSecret, typingPreview = false, hubspot }: RuntimeOptions,
+  {
+    hosts,
+    realtimeSecret,
+    typingPreview = false,
+    hubspot,
+    measureVitals,
+  }: RuntimeOptions,
   reported: Reported
 ) => {
   // Handlers of this visit end with it. The ones of the page stay on the shared bus.
@@ -136,7 +146,7 @@ export const startRuntime = (
   }
   if (recorder) {
     // The original only passes these on in sites that record.
-    watchVitals(context, parts);
+    watchVitals(context, parts, measureVitals);
   }
   watchExits(context, { events: tracked, recorder, session: visit });
   linkIntegrations(context, { events: tracked, visitor }, hubspot);

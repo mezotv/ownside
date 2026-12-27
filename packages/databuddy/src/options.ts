@@ -1,14 +1,17 @@
 import type { Fields } from "@ownside/core/values";
+import type { observeVitals } from "@ownside/core/vitals";
 
 import type { IdentityProvider } from "./identity/index.js";
 import type { GetWorkOSUser } from "./identity/workos.js";
 import type { CleanUrl } from "./page-ids.js";
-import type { ReplayOptions } from "./recorder/index.js";
+import type { ReplayPlugin } from "./recorder/index.js";
 
 /** Edit an event in place, or return false to drop it. */
 export type EventHook = (event: Fields) => boolean | undefined;
 
 export interface DatabuddyOptions {
+  /** Share the page's existing vitals observer when supplied. */
+  measureVitals?: typeof observeVitals | undefined;
   /** Ask Databuddy to store anonymous IDs in hashed form only. */
   anonymizeVisitorIds?: boolean;
   /** Defaults to https://basket.databuddy.cc. */
@@ -55,8 +58,8 @@ export interface DatabuddyOptions {
   maskPatterns?: readonly string[];
   /** Defaults to 3. */
   maxRetries?: number;
-  /** Record sessions. */
-  replay?: ReplayOptions | boolean;
+  /** Record sessions. Pass `replay()` from `@ownside/databuddy/replay`. */
+  replay?: ReplayPlugin;
   /** The share of sessions to report, from 0 to 1. Custom events are always sent. */
   samplingRate?: number;
   /** Defaults to "web". */

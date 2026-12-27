@@ -9,6 +9,7 @@ import {
   describeTouch,
   direct,
   firstTouch,
+  maskReferrer,
   referringDomain,
   searchOf,
 } from "./urls.js";
@@ -76,12 +77,12 @@ export const createVisit = (
         config();
       const store = sessionStore();
       if (document.referrer) {
-        store.register(searchOf(document.referrer));
+        store.register(searchOf(maskReferrer(config())));
       }
       const campaign = campaigns ? readCampaign() : undefined;
       if (referrers) {
         store.registerOnce({
-          $referrer: document.referrer || direct,
+          $referrer: maskReferrer(config()) || direct,
           $referring_domain: referringDomain(document.referrer || direct),
         });
       }

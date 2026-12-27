@@ -2,6 +2,10 @@
 
 An experimental, independent implementation of the [Appcues](https://www.appcues.com/) web SDK. Bundle the ESM package with your application. It shows flows, checklists, surveys, launchpads and experiences, and reports what visitors do with them. It loads no remote code.
 
+## Use the event handler
+
+Import `appcues` from `ownside` and add `appcues(options)` to the `vendors` array in [`createOwnside`](https://ownside.dev/docs/reference/events). Use the client options below and set consent on the handler. This integration starts with **marketing** consent. All five standard events keep their names. The handler forwards page views. For custom events, include `shareWith: ["appcues"]` in the declaration.
+
 ## Typed client
 
 ```ts

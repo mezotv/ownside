@@ -200,6 +200,12 @@ importers:
         specifier: workspace:^
         version: link:../core
 
+  packages/events:
+    dependencies:
+      '@ownside/core':
+        specifier: workspace:^
+        version: link:../core
+
   packages/fathom:
     dependencies:
       '@ownside/core':
@@ -253,6 +259,9 @@ importers:
       '@ownside/core':
         specifier: workspace:^
         version: link:../core
+      '@ownside/events':
+        specifier: workspace:^
+        version: link:../events
 
   packages/heap:
     dependencies:
@@ -319,6 +328,9 @@ importers:
       '@ownside/core':
         specifier: workspace:^
         version: link:../core
+      '@ownside/events':
+        specifier: workspace:^
+        version: link:../events
 
   packages/liveintent:
     dependencies:
@@ -361,6 +373,9 @@ importers:
       '@ownside/core':
         specifier: workspace:^
         version: link:../core
+      '@ownside/events':
+        specifier: workspace:^
+        version: link:../events
 
   packages/microsoft-uet:
     dependencies:
@@ -388,6 +403,9 @@ importers:
       '@ownside/core':
         specifier: workspace:^
         version: link:../core
+      '@ownside/events':
+        specifier: workspace:^
+        version: link:../events
 
   packages/optimizely:
     dependencies:
@@ -463,6 +481,9 @@ importers:
       '@ownside/eloqua':
         specifier: workspace:^
         version: link:../eloqua
+      '@ownside/events':
+        specifier: workspace:^
+        version: link:../events
       '@ownside/fathom':
         specifier: workspace:^
         version: link:../fathom
@@ -655,6 +676,9 @@ importers:
       '@ownside/core':
         specifier: workspace:^
         version: link:../core
+      '@ownside/events':
+        specifier: workspace:^
+        version: link:../events
       '@ownside/replay':
         specifier: workspace:^
         version: link:../replay

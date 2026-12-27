@@ -1,6 +1,6 @@
 {
   "name": "@ownside/one-dollar-stats",
-  "version": "0.0.1",
+  "version": "0.2.0",
   "description": "Local TypeScript implementation of OneDollarStats",
   "homepage": "https://ownside.dev",
   "license": "MIT",

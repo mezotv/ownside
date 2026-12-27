@@ -1,4 +1,4 @@
-import { observeVitals, supportsSoftNavigations } from "@ownside/core/vitals";
+import { supportsSoftNavigations } from "@ownside/core/vitals";
 import type { Metric, MetricName, MetricOf } from "@ownside/core/vitals";
 
 import type { Client } from "./client.js";
@@ -230,7 +230,7 @@ export const webVitalsIntegration = (
       handler: (metric: Metric) => void,
       everyChange: boolean
     ) => {
-      const observer = observeVitals(
+      const observer = hub.measureVitals(
         (metric) => {
           if (bfcache || !isBfcache(metric)) {
             handler(metric);
@@ -250,7 +250,7 @@ export const webVitalsIntegration = (
         ? (["LCP"] as const)
         : []),
     ];
-    const loads = observeVitals(
+    const loads = hub.measureVitals(
       (metric) => {
         if (!isBfcache(metric) || bfcache) {
           pageload.add(metric);

@@ -1,6 +1,7 @@
 import type { Value } from "@ownside/core/values";
 
 import {
+  choiceFields,
   containerOf,
   endpointOf,
   facts,
@@ -51,7 +52,7 @@ export const analytics = (
   const merchant = property.startsWith("MC-");
   const stitches = settings.stitchVisitors === true && !merchant;
   const engagement = measureEngagement(signal);
-  const batch = batching(signal, transport);
+  const batch = batching(signal, transport, context.cleanAddress);
   const allow = rateLimit();
   const redact = redactor(settings.redaction ?? {});
   const userProperties = new Map<string, string>();
@@ -260,6 +261,7 @@ export const analytics = (
       }
     }
     entry.container = container !== "";
+    entry.consent = () => choiceFields(context, event);
     latest = event;
     deliver(
       event,
@@ -303,7 +305,7 @@ export const analytics = (
     if (event.origin === "automatic" && !configured) {
       known.add(facts.early);
     }
-    const limits = refused() ? undefined : allow();
+    const limits = refused() ? undefined : (event.limits ?? allow());
     if (limits?.daily) {
       known.add(facts.dailyLimit);
     }
@@ -365,6 +367,7 @@ export const analytics = (
   });
 
   return {
+    admit: allow,
     flush() {
       for (const finish of matching.keys()) {
         finish();

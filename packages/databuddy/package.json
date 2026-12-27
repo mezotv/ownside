@@ -1,6 +1,6 @@
 {
   "name": "@ownside/databuddy",
-  "version": "0.0.1",
+  "version": "0.2.0",
   "description": "Local TypeScript implementation of Databuddy",
   "homepage": "https://ownside.dev",
   "license": "MIT",
@@ -20,6 +20,10 @@
     ".": {
       "types": "./dist/index.d.ts",
       "import": "./dist/index.js"
+    },
+    "./replay": {
+      "types": "./dist/replay.d.ts",
+      "import": "./dist/replay.js"
     }
   },
   "publishConfig": {

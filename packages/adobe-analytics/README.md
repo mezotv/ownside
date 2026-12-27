@@ -2,6 +2,12 @@
 
 An experimental, independent implementation of [Adobe Analytics](https://experienceleague.adobe.com/en/docs/analytics/implementation/home) and the [Adobe Tags](https://experienceleague.adobe.com/en/docs/experience-platform/tags/home) library that usually delivers it. It covers AppMeasurement, the visitor ID service, Audience Manager and the Tags rule engine. Bundle the ESM package with your application. It loads no remote code.
 
+## Use the event handler
+
+Import `adobeAnalytics` from `ownside` and add `adobeAnalytics(options)` to the `vendors` array in [`createOwnside`](https://ownside.dev/docs/reference/events). Use the client options below and set consent on the handler. This integration starts with **measurement** consent. All five standard events keep their names. The handler forwards page views. Declared custom events are included.
+
+The client sends the event name as a custom link. Configure report suite variables with the standalone client for more detail.
+
 ## Typed client
 
 ```ts

@@ -4,12 +4,16 @@ An experimental, independent implementation of the [LogRocket](https://docs.logr
 
 **Unlike the original, the package leaves out what visitors enter into fields and the bodies of requests and responses.** `recordInputs` and `recordBodies` turn them on. Visible text of the page is recorded, as in the original. See [data and consent](#data-and-consent).
 
+## Use the event handler
+
+Import `logrocket` from `ownside` and add `logrocket(options)` to the `vendors` array in [`createOwnside`](https://ownside.dev/docs/reference/events). Use the client options below and set consent on the handler. This integration starts with **measurement** consent. All five standard events keep their names. Declared custom events are included.
+
 ## Typed client
 
 ```ts
-import { logRocket } from "@ownside/logrocket";
+import { createLogRocket } from "@ownside/logrocket";
 
-const recorder = logRocket({
+const recorder = createLogRocket({
   appID: "acme/shop",
   consent: false,
   recordInputs: ".search",

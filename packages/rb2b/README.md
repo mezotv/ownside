@@ -2,15 +2,19 @@
 
 An experimental, independent implementation of the [RB2B](https://www.rb2b.com/) visitor identification script. Bundle the ESM package with your application. It loads no remote code. Visits go to RB2B's API gateway on `execute-api.us-west-2.amazonaws.com`.
 
+## Use the event handler
+
+Import `rb2b` from `ownside` and add `rb2b(options)` to the `vendors` array in [`createOwnside`](https://ownside.dev/docs/reference/events). Use the client options below and set consent on the handler. This integration starts with **marketing** consent. The handler manages startup, withdrawal and disposal. It skips named events and page views.
+
 ## Typed client
 
 RB2B connects visitors with people and companies. Create the client after the visitor grants permission.
 
 ```ts
 import { liveIntent } from "@ownside/liveintent";
-import { rb2b } from "@ownside/rb2b";
+import { createRb2b } from "@ownside/rb2b";
 
-const client = rb2b({
+const client = createRb2b({
   accountKey: "YOUR_ACCOUNT_KEY",
   geography: { ipApiKey: "KEY_FROM_YOUR_SCRIPT" },
   identity: { alocdn: true, liveIntent, usBrowserSpeed: true },

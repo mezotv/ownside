@@ -144,7 +144,7 @@ const createClient = (options: PlausibleOptions) => {
 export type PlausibleClient = ReturnType<typeof createClient>;
 
 /** Start Plausible without adding anything to the page's globals. */
-export const plausibleAnalytics = ({
+export const createPlausible = ({
   consent = true,
   ...options
 }: ClientOptions): PlausibleClient => {

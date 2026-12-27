@@ -5,7 +5,7 @@ import type { EventPlugin } from "./plugin.js";
 import { labeled, named, pageProperties } from "./properties.js";
 
 /** Reports the loading and responsiveness of the page once, when it is first hidden. */
-export const vitalsPlugin = (): EventPlugin => {
+export const vitalsPlugin = (measure = observeVitals): EventPlugin => {
   let controller = new AbortController();
   let vitals: VitalsClient | undefined;
   return {
@@ -16,7 +16,7 @@ export const vitalsPlugin = (): EventPlugin => {
         ...pageProperties(loggerProvider),
         ...labeled({ "Page Title": document.title }),
       };
-      vitals = observeVitals(
+      vitals = measure(
         ({ delta, entries, id, name, navigationType, rating, value }) => {
           const navigationStart = Math.floor(performance.timeOrigin);
           const start = entries[0]?.startTime ?? 0;

@@ -44,7 +44,7 @@ export interface PageView {
 }
 
 /** Track visits through the Account Engagement consent API. */
-export const pardotTracking = (options: PardotOptions) => {
+export const createPardotTracking = (options: PardotOptions) => {
   const accountId = readAccount(options.piAId, "account");
   const campaignId = readAccount(options.piCId, "campaign");
   const api = new ConsentApi(options);
@@ -98,7 +98,7 @@ export interface ClassicOptions {
 }
 
 /** Track visits like the classic pd.js snippet. Links with the pardotTrackClick class are reported. */
-export const pardotClassicTracking = (options: ClassicOptions) => {
+export const createPardotClassicTracking = (options: ClassicOptions) => {
   const accountId = readAccount(options.piAId, "account");
   const values: TrackerValues = {};
   const settings: ClassicSettings = {

@@ -4,12 +4,16 @@ An experimental, independent implementation of the browser code of [Cloudflare Z
 
 Zaraz runs most tools on Cloudflare's servers. The browser reports page views and events, and the server answers with cookies to set and requests to make. It can also answer with JavaScript. This package follows the cookies and requests, and never runs the JavaScript.
 
+## Use the event handler
+
+Import `cloudflareZaraz` from `ownside` and add `cloudflareZaraz(options)` to the `vendors` array in [`createOwnside`](https://ownside.dev/docs/reference/events). Use the client options below and set consent on the handler. This integration starts with **marketing** consent. All five standard events keep their names. The handler forwards page views. For custom events, include `shareWith: ["cloudflare-zaraz"]` in the declaration.
+
 ## Typed client
 
 ```ts
-import { cloudflareZaraz } from "@ownside/cloudflare-zaraz";
+import { createCloudflareZaraz } from "@ownside/cloudflare-zaraz";
 
-const zaraz = cloudflareZaraz();
+const zaraz = createCloudflareZaraz();
 zaraz.set("plan", "pro");
 await zaraz.track("signup", { seats: 3 });
 ```

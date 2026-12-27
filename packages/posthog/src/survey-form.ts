@@ -16,7 +16,7 @@ import { closeButton } from "./survey-parts.js";
 import type { Progress, ProgressStore } from "./survey-progress.js";
 import { createQuestion } from "./survey-questions.js";
 import type { QuestionView } from "./survey-questions.js";
-import type { SurveyReport } from "./survey-report.js";
+import type { SurveyReport, SurveyVisitor } from "./survey-report.js";
 import type { Properties } from "./values.js";
 
 const focusDelay = 100;
@@ -27,6 +27,7 @@ export interface SurveyParts {
   report: SurveyReport;
 }
 export interface FormOptions {
+  sameVisitor: SurveyVisitor | undefined;
   isPopup: boolean;
   language: string | undefined;
   onClose: () => void;
@@ -156,18 +157,32 @@ export class SurveyForm {
   }
 
   #save() {
-    this.#parts.progress.write(this.#survey, {
-      hasSentAnswer: this.#hasSentAnswer,
-      lastQuestionIndex: this.#index,
-      questionOrder: idsOf(this.#questions),
-      questionSnapshots: this.#snapshots,
-      responses: this.#answers,
-      surveyLanguage: this.#language ?? null,
-      surveySubmissionId: this.#options.submissionId,
-      visitedIndices: this.#visited,
-    });
+    this.#parts.progress.write(
+      this.#survey,
+      {
+        hasSentAnswer: this.#hasSentAnswer,
+        lastQuestionIndex: this.#index,
+        questionOrder: idsOf(this.#questions),
+        questionSnapshots: this.#snapshots,
+        responses: this.#answers,
+        surveyLanguage: this.#language ?? null,
+        surveySubmissionId: this.#options.submissionId,
+        visitedIndices: this.#visited,
+      },
+      this.#options.sameVisitor
+    );
+  }
+  #current() {
+    if (!this.#options.sameVisitor || this.#options.sameVisitor()) {
+      return true;
+    }
+    this.#options.onClose();
+    return false;
   }
   #goBack() {
+    if (!this.#current()) {
+      return;
+    }
     const previous = this.#visited.at(-1);
     if (previous === undefined) {
       return;
@@ -178,7 +193,7 @@ export class SurveyForm {
     this.#render();
   }
   #submit(question: SurveyQuestion, answer: Answer) {
-    if (this.#isDone) {
+    if (this.#isDone || !this.#current()) {
       return;
     }
     if (!this.#parts.host.capturing) {
@@ -218,7 +233,8 @@ export class SurveyForm {
           submissionId: this.#options.submissionId,
         },
         isCompleted,
-        this.#options.properties
+        this.#options.properties,
+        this.#options.sameVisitor
       );
     }
     if (!isCompleted) {

@@ -60,7 +60,7 @@ const matchForm = async (form: Identity): Promise<Identity> => {
 };
 
 const validId = /^[A-Za-z0-9]{1,64}$/u;
-export const tiktokPixel = (options: PixelOptions) => {
+export const createTikTokPixel = (options: PixelOptions) => {
   const { pixelId: id } = options;
   if (!validId.test(id)) {
     throw new TypeError("Expected an alphanumeric TikTok pixel ID");
@@ -532,4 +532,4 @@ export const tiktokPixel = (options: PixelOptions) => {
     ) => dispatch(["track", name, properties, details]),
   };
 };
-export type TikTokClient = ReturnType<typeof tiktokPixel>;
+export type TikTokClient = ReturnType<typeof createTikTokPixel>;

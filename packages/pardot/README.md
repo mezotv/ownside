@@ -2,12 +2,16 @@
 
 An experimental, independent implementation of [Salesforce Account Engagement tracking](https://help.salesforce.com/s/articleView?id=mktg.pardot_basic_tracking_setup.htm), formerly Pardot. Bundle the ESM package with your application. It covers the consent API (`pdt.js`) and the classic snippet (`pd.js`). The client sends requests to `https://pi.pardot.com/analytics` or your own tracking domain, and loads no remote code.
 
+## Use the event handler
+
+Import `pardot` from `ownside` and add `pardot(options)` to the `vendors` array in [`createOwnside`](https://ownside.dev/docs/reference/events). Use the client options below and set consent on the handler. This integration starts with **marketing** consent. The handler forwards page views and skips named events.
+
 ## Typed client
 
 ```ts
-import { pardotTracking } from "@ownside/pardot";
+import { createPardotTracking } from "@ownside/pardot";
 
-const pardot = pardotTracking({
+const pardot = createPardotTracking({
   piAId: "123456",
   piCId: "654321",
   piDomain: "go.example.com",
@@ -17,7 +21,7 @@ pardot.set("utmCampaign", "spring");
 pardot.pageView();
 ```
 
-The client does not send a page view by itself. Call `pageView` for each page or route. Use `pardotClassicTracking` for accounts without the consent API. It sends a page view as soon as consent is granted, like `pd.js`.
+The client does not send a page view by itself. Call `pageView` for each page or route. Use `createPardotClassicTracking` for accounts without the consent API. It sends a page view as soon as consent is granted, like `pd.js`.
 
 ## Existing snippets
 

@@ -1,6 +1,6 @@
 {
   "name": "@ownside/posthog",
-  "version": "0.0.1",
+  "version": "0.2.0",
   "description": "Local TypeScript implementation of PostHog",
   "homepage": "https://ownside.dev",
   "license": "MIT",
@@ -20,6 +20,10 @@
     ".": {
       "types": "./dist/index.d.ts",
       "import": "./dist/index.js"
+    },
+    "./vendor": {
+      "types": "./dist/vendor.d.ts",
+      "import": "./dist/vendor.js"
     }
   },
   "publishConfig": {
@@ -32,6 +36,7 @@
   },
   "dependencies": {
     "@ownside/core": "workspace:^",
+    "@ownside/events": "workspace:^",
     "@ownside/replay": "workspace:^",
     "@ownside/widget": "workspace:^"
   }

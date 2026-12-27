@@ -2,14 +2,20 @@
 
 An experimental, independent implementation of the [Revnu Tag](https://revnu.com/docs/revnu-tag). Bundle the ESM package with your application. It sends events directly to `https://revnu.com/api/measurement/collect` and loads no remote code.
 
+## Use the event handler
+
+Import `revnu` from `ownside` and add `revnu(options)` to the `vendors` array in [`createOwnside`](https://ownside.dev/docs/reference/events). Use the client options below and set consent on the handler. This integration starts with **marketing** consent.
+
+`begin_checkout` becomes `checkout_started`. Other standard events are skipped. Custom events are skipped.
+
 ## Typed client
 
 The client reports the current page when it starts, then each navigation to another path. It credits visits to ads, search engines, AI assistants and other websites.
 
 ```ts
-import { revnu } from "@ownside/revnu";
+import { createRevnu } from "@ownside/revnu";
 
-const tag = revnu({ siteKey: "rk_your_site_key" });
+const tag = createRevnu({ siteKey: "rk_your_site_key" });
 tag.track("cta_clicked");
 ```
 
@@ -43,10 +49,10 @@ Revnu can answer the first event with a customer ID. Its script then loads `v1-i
 
 ```ts
 import { rb2b } from "@ownside/rb2b";
-import { identification, revnu } from "@ownside/revnu";
+import { identification, createRevnu } from "@ownside/revnu";
 import { vectorPixel } from "@ownside/vector";
 
-revnu({
+createRevnu({
   identification: identification({
     customerId: "42",
     rb2b: { companyKey: "COMPANY_KEY", create: rb2b, peopleKey: "PEOPLE_KEY" },

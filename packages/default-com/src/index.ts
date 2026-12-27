@@ -34,7 +34,9 @@ export type {
 } from "./settings.js";
 
 /** Create a client that neither reads nor writes page globals. */
-export const defaultCom = (options: DefaultComOptions): DefaultComClient => {
+export const createDefaultCom = (
+  options: DefaultComOptions
+): DefaultComClient => {
   if (!options.publicKey) {
     throw new TypeError("A public key of Default is required");
   }

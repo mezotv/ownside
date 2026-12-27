@@ -1,6 +1,7 @@
 import { globSync, readFileSync } from "node:fs";
 
 import { tegami } from "tegami";
+import type { TegamiPlugin } from "tegami";
 import { createCli } from "tegami/cli";
 import { github } from "tegami/plugins/github";
 
@@ -15,6 +16,22 @@ const privatePackages = globSync("packages/*/package.json").flatMap((file) => {
   return manifest.private ? [manifest.name] : [];
 });
 
+/** The first announced release is 0.2.0. A minor bump of 0.0.1 would give 0.1.0. */
+const announcedRelease: TegamiPlugin = {
+  initDraft(draft) {
+    for (const pkg of this.graph.getPackages()) {
+      const packageDraft = draft.getOrInitPackage(pkg);
+      const { bumpVersion: bumpNext } = packageDraft;
+      packageDraft.bumpVersion = function bumpVersion(current) {
+        return current.version === "0.0.1" && this.type === "minor"
+          ? "0.2.0"
+          : bumpNext.call(this, current);
+      };
+    }
+  },
+  name: "announced-release",
+};
+
 export const release = tegami({
   groups: {
     ownside: { npm: { distTag: "latest" }, syncBump: true, syncGitTag: true },
@@ -28,6 +45,7 @@ export const release = tegami({
   },
   packages: () => ({ group: "ownside" }),
   plugins: [
+    announcedRelease,
     github({
       createTags: publishing,
       release: publishing,

@@ -2,14 +2,22 @@
 
 An experimental, independent implementation of the [Cloudflare Web Analytics](https://www.cloudflare.com/web-analytics/) beacon. Bundle the ESM package with your application. It sends events directly to `https://cloudflareinsights.com/cdn-cgi/rum` and loads no remote code.
 
+## Use the event handler
+
+Import `cloudflareWebAnalytics` from `ownside` and add `cloudflareWebAnalytics(options)` to the `vendors` array in [`createOwnside`](https://ownside.dev/docs/reference/events). Use the client options below and set consent on the handler. This integration starts with **measurement** consent. The handler manages startup, withdrawal and disposal. It skips named events and page views.
+
+Cloudflare collects performance measurements on its own schedule.
+
+Set `capture.webVitals` to `true` on the handler. Cloudflare uses the shared readings for its vitals beacon. Its own page views still include load timings.
+
 ## Typed client
 
 The client reports the current page after it has loaded, then each client-side navigation. It sends Web Vitals when the visitor leaves a page or hides it.
 
 ```ts
-import { cloudflareWebAnalytics } from "@ownside/cloudflare-web-analytics";
+import { createCloudflareWebAnalytics } from "@ownside/cloudflare-web-analytics";
 
-const client = cloudflareWebAnalytics({ token: "YOUR_SITE_TOKEN" });
+const client = createCloudflareWebAnalytics({ token: "YOUR_SITE_TOKEN" });
 ```
 
 `flush()` waits for page views in progress. `dispose()` removes every listener and observer. Cloudflare Web Analytics has no custom events.

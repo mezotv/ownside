@@ -262,7 +262,7 @@ const checkSite = ({ siteId }: StatableOptions) => {
 };
 
 /** Start Statable without adding anything to the page's globals. */
-export const statableAnalytics = ({
+export const createStatable = ({
   consent = true,
   ...options
 }: ClientOptions): StatableClient => {
@@ -284,7 +284,7 @@ export const installStatable = (options: ClientOptions) => {
     if (host.statable) {
       throw new Error("Statable is already installed");
     }
-    const client = statableAnalytics({ ...options, consent: false });
+    const client = createStatable({ ...options, consent: false });
     const restore = exposeGlobal(host, "statable", { t: client.event });
     const cleanup = client.dispose;
     client.dispose = () => {

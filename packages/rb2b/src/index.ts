@@ -59,7 +59,7 @@ const answerDashboard = (signal: AbortSignal, accountKey: string) => {
 };
 
 /** Create a client that neither reads nor writes page globals. */
-export const rb2b = ({
+export const createRb2b = ({
   accountKey,
   apiGateway = "9xgnrndqve",
   autoTrigger = true,
@@ -304,7 +304,7 @@ export const rb2b = ({
     setConsent,
   };
 };
-type Rb2bClient = ReturnType<typeof rb2b>;
+type Rb2bClient = ReturnType<typeof createRb2b>;
 
 interface Host extends Window {
   _rb2bCleanup?: () => void;
@@ -324,7 +324,10 @@ export const installRb2b = (options: Rb2bOptions): Rb2bInstallation => {
       throw new Error("RB2B is already installed");
     }
     const settings = host.rb2bConfig?.options;
-    const client = rb2b({ ...(settings && { options: settings }), ...options });
+    const client = createRb2b({
+      ...(settings && { options: settings }),
+      ...options,
+    });
     const reb2b: Rb2bGlobal = Object.freeze({
       assignIdentity: client.assignIdentity,
       collect: client.collect,

@@ -107,7 +107,7 @@ export const createEngine = (options: CrispOptions) => {
 };
 
 /** A Crisp chat without page globals. */
-export const crispChat = (options: CrispOptions) => {
+export const createCrisp = (options: CrispOptions) => {
   const engine = createEngine(options);
   const { api } = engine;
   return {

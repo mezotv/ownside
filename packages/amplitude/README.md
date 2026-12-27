@@ -2,14 +2,20 @@
 
 An experimental, independent implementation of [Amplitude's Browser SDK](https://amplitude.com/docs/sdks/analytics/browser/browser-sdk-2). It covers events, users, groups, revenue, sessions, attribution, plugins, retries, autocapture, frustration signals, network and performance tracking, and the event bridge for Amplitude's other libraries. Bundle the ESM package with your application. It loads no remote code.
 
+## Use the event handler
+
+Import `amplitude` from `ownside` and add `amplitude(options)` to the `vendors` array in [`createOwnside`](https://ownside.dev/docs/reference/events). Use the client options below and set consent on the handler. This integration starts with **measurement** consent. All five standard events keep their names. The handler forwards page views. Declared custom events are included.
+
+Set `capture.webVitals` to `true` on the handler. Amplitude groups shared readings into its Web Vitals event when the page is hidden. Other summaries use their event names.
+
 ## Typed client
 
 Create the client after the visitor grants permission, or pass `consent: false` and grant it later. Creating a client adds nothing to `window.amplitude`.
 
 ```ts
-import { amplitude, Identify } from "@ownside/amplitude";
+import { createAmplitude, Identify } from "@ownside/amplitude";
 
-const analytics = amplitude({ apiKey: "YOUR_API_KEY" });
+const analytics = createAmplitude({ apiKey: "YOUR_API_KEY" });
 analytics.setUserId("user-1");
 analytics.identify(new Identify().set("plan", "pro"));
 analytics.track("Order Completed", { revenue: 42.5 });
@@ -56,7 +62,7 @@ The installer keeps Amplitude's own default of fetching the settings of the proj
 Each of these is off by default. `autocapture: true` turns on element, frustration, network and web vitals tracking for the whole page, so name the features and limit their scope instead. The settings of your project can also turn them on when `fetchRemoteConfig` is true.
 
 ```ts
-amplitude({
+createAmplitude({
   apiKey: "YOUR_API_KEY",
   autocapture: {
     elementInteractions: { cssSelectorAllowlist: ["#shop a", "#shop button"] },

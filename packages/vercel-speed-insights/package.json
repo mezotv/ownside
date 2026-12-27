@@ -1,6 +1,6 @@
 {
   "name": "@ownside/vercel-speed-insights",
-  "version": "0.0.1",
+  "version": "0.2.0",
   "description": "Local TypeScript implementation of Vercel Speed Insights",
   "homepage": "https://ownside.dev",
   "license": "MIT",

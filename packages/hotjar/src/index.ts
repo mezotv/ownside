@@ -14,7 +14,7 @@ export type { LabelOptions, SurveyLabels } from "./surveys/labels.js";
 export type { HotjarCommand, HotjarHosts } from "./tag.js";
 
 /** Record sessions and show the surveys of one Hotjar site. */
-export const hotjar = (options: HotjarOptions) => {
+export const createHotjar = (options: HotjarOptions) => {
   const client = createClient(options);
   return {
     consent: client.consent,
@@ -39,7 +39,7 @@ export const hotjar = (options: HotjarOptions) => {
     trigger: (name: string) => client.perform(["trigger", name]),
   };
 };
-export type Hotjar = ReturnType<typeof hotjar>;
+export type Hotjar = ReturnType<typeof createHotjar>;
 
 type QueuedCommand = ArrayLike<HotjarCommand[number]> &
   Iterable<HotjarCommand[number]>;

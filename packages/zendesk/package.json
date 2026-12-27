@@ -1,6 +1,6 @@
 {
   "name": "@ownside/zendesk",
-  "version": "0.0.1",
+  "version": "0.2.0",
   "description": "Local TypeScript implementation of Zendesk Web Widget",
   "homepage": "https://ownside.dev",
   "license": "MIT",

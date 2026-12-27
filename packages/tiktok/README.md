@@ -2,12 +2,18 @@
 
 A local browser implementation of the TikTok Pixel. The package imports no vendor scripts or remote settings. Events still go to `https://analytics.tiktok.com`. Instantiate the client in a secure browser context after obtaining marketing consent.
 
+## Use the event handler
+
+Import `tiktok` from `ownside` and add `tiktok(options)` to the `vendors` array in [`createOwnside`](https://ownside.dev/docs/reference/events). Use the client options below and set consent on the handler. This integration starts with **marketing** consent.
+
+`purchase` becomes `Purchase`. `add_to_cart` becomes `AddToCart`. `begin_checkout` becomes `InitiateCheckout`. `generate_lead` becomes `SubmitForm`. `sign_up` becomes `CompleteRegistration`. The handler forwards page views. For custom events, include `shareWith: ["tiktok"]` in the declaration.
+
 ## Typed client
 
 ```ts
-import { tiktokPixel } from "@ownside/tiktok";
+import { createTikTokPixel } from "@ownside/tiktok";
 
-const pixel = tiktokPixel({ pixelId: "YOURPIXELID" });
+const pixel = createTikTokPixel({ pixelId: "YOURPIXELID" });
 pixel.pageView();
 pixel.track(
   "Purchase",
@@ -46,7 +52,7 @@ The adapter drains `ttq` and `ttq._i` queues, exposes `window.ttq`, broadcasts c
 ```ts
 const form = document.querySelector("#signup");
 if (form) {
-  const signup = tiktokPixel({
+  const signup = createTikTokPixel({
     pixelId: "YOURPIXELID",
     matchingScope: form,
     metadata: true,

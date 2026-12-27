@@ -9,7 +9,7 @@ import { popupDelay } from "./survey-model.js";
 import type { Survey } from "./survey-model.js";
 import { closeButton, createActions, describe } from "./survey-parts.js";
 import { pageEvents } from "./survey-report.js";
-import type { SurveyEventDetail } from "./survey-report.js";
+import type { SurveyEventDetail, SurveyVisitor } from "./survey-report.js";
 import { place, popupPlacement } from "./survey-style.js";
 import type { Placement } from "./survey-style.js";
 import { textOf } from "./values.js";
@@ -20,6 +20,7 @@ const removeDelay = 250;
 const thanksTime = 5000;
 
 export interface PopupOptions {
+  sameVisitor?: SurveyVisitor | undefined;
   /** The answers were already sent, so only the thanks remain. */
   isCompleted?: boolean;
   /** False when the page gave an element of its own. */
@@ -49,6 +50,7 @@ export class SurveyPopup {
   readonly #timers = new Set<ReturnType<typeof setTimeout>>();
   readonly #submissionId: string;
   readonly #hadProgress: boolean;
+  readonly #sameVisitor: SurveyVisitor | undefined;
   readonly #stopWatching: (() => void) | undefined;
   readonly element = element("div", { class: "ph-survey" });
   #survey: Survey;
@@ -68,6 +70,7 @@ export class SurveyPopup {
     this.#survey = options.survey;
     this.#language = options.language;
     const progress = parts.progress.read(options.survey);
+    this.#sameVisitor = options.sameVisitor ?? progress?.sameVisitor;
     this.#hadProgress = progress !== undefined;
     this.#submissionId = progress?.surveySubmissionId || createId();
     const { signal } = this.#controller;
@@ -104,7 +107,10 @@ export class SurveyPopup {
   }
 
   #open() {
-    if (!matchesPage(this.#survey, this.#parts.host)) {
+    if (
+      (this.#sameVisitor && !this.#sameVisitor()) ||
+      !matchesPage(this.#survey, this.#parts.host)
+    ) {
       return;
     }
     if (!this.element.isConnected) {
@@ -150,6 +156,7 @@ export class SurveyPopup {
       language: this.#language,
       onClose: () => this.#dismiss(),
       properties: this.#options.properties,
+      sameVisitor: this.#sameVisitor,
       submissionId: this.#submissionId,
       survey: this.#survey,
     });
@@ -228,7 +235,16 @@ export class SurveyPopup {
   }
 
   #dismiss() {
-    this.#parts.report.dismissed(this.#survey, this.#language);
+    if (this.#sameVisitor && !this.#sameVisitor()) {
+      this.#parts.progress.read(this.#survey);
+      this.hide();
+      return;
+    }
+    this.#parts.report.dismissed(
+      this.#survey,
+      this.#language,
+      this.#sameVisitor
+    );
     this.#options.onDismissed?.();
   }
   #onClosed(event: Event) {

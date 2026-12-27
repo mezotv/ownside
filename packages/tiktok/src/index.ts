@@ -1,7 +1,7 @@
 import { installations as createRegistry } from "@ownside/core/lifecycle";
 import { copyInput } from "@ownside/core/values";
 
-import { tiktokPixel } from "./client.js";
+import { createTikTokPixel } from "./client.js";
 import type { TikTokClient } from "./client.js";
 import {
   clearIdentifiers,
@@ -16,7 +16,7 @@ import type {
   Properties,
 } from "./types.js";
 
-export { tiktokPixel } from "./client.js";
+export { createTikTokPixel } from "./client.js";
 export type { TikTokClient } from "./client.js";
 export type * from "./types.js";
 type Commands = Command[] & {
@@ -92,7 +92,7 @@ const install = (host: Host, options: Options, remove: () => void) => {
     if (active) {
       return active;
     }
-    const client = tiktokPixel({
+    const client = createTikTokPixel({
       clicks: true,
       metadata: true,
       ...settings,

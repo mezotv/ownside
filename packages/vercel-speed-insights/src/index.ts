@@ -96,7 +96,7 @@ const isBot = () =>
   navigator.webdriver || navigator.userAgent.includes("Headless");
 
 /** Measure Web Vitals and report them to Vercel Speed Insights. */
-export const vercelSpeedInsights = (
+export const createVercelSpeedInsights = (
   input: SpeedInsightsOptions = {},
   measure: typeof observeVitals = observeVitals
 ) => {
@@ -220,7 +220,7 @@ export const vercelSpeedInsights = (
     setRoute: (route: PageRoute) => source.write(route),
   };
 };
-export type SpeedInsightsClient = ReturnType<typeof vercelSpeedInsights>;
+export type SpeedInsightsClient = ReturnType<typeof createVercelSpeedInsights>;
 
 export type SpeedInsightsCommand = [action: "beforeSend", handler: BeforeSend];
 type SpeedInsightsFunction = (...command: SpeedInsightsCommand) => void;
@@ -241,7 +241,7 @@ export const installVercelSpeedInsights = (
     if (host.sil) {
       throw new Error("Vercel Speed Insights is already installed");
     }
-    const client = vercelSpeedInsights(options, measure);
+    const client = createVercelSpeedInsights(options, measure);
     const run: SpeedInsightsFunction = (action, handler) => {
       if (action === "beforeSend") {
         client.setBeforeSend(handler);

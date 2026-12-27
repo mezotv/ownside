@@ -1,6 +1,6 @@
 {
   "name": "@ownside/meta",
-  "version": "0.0.1",
+  "version": "0.2.0",
   "description": "Local TypeScript implementation of the Meta Pixel",
   "homepage": "https://ownside.dev",
   "license": "MIT",
@@ -20,6 +20,10 @@
     ".": {
       "types": "./dist/index.d.ts",
       "import": "./dist/index.js"
+    },
+    "./vendor": {
+      "types": "./dist/vendor.d.ts",
+      "import": "./dist/vendor.js"
     }
   },
   "publishConfig": {
@@ -31,6 +35,7 @@
     "prepack": "tsc -p tsconfig.build.json"
   },
   "dependencies": {
-    "@ownside/core": "workspace:^"
+    "@ownside/core": "workspace:^",
+    "@ownside/events": "workspace:^"
   }
 }

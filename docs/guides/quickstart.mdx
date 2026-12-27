@@ -6,6 +6,8 @@ group: guides
 
 Use a test page with the original Meta script disabled. You need an npm project, a browser build that accepts ES modules and a test pixel ID from Meta Events Manager.
 
+This guide sets up one vendor by itself. To send events to several vendors, use the [event handler](/docs/reference/events).
+
 ## Install Meta Pixel
 
 ```sh
@@ -17,9 +19,9 @@ npm install @ownside/meta
 Put the client in a browser module and import it once. Replace the example ID with your test pixel ID. Call the handler with the visitor's saved decision on startup and whenever their choice changes.
 
 ```ts title="src/pixel.ts"
-import { metaPixel } from "@ownside/meta";
+import { createMetaPixel } from "@ownside/meta";
 
-const pixel = metaPixel({ pixelId: "123456789", consent: "revoke" });
+const pixel = createMetaPixel({ pixelId: "123456789", consent: "revoke" });
 
 export function setMarketingConsent(allowed: boolean) {
   if (allowed) {

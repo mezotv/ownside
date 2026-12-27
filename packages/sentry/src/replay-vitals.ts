@@ -1,4 +1,3 @@
-import { observeVitals } from "@ownside/core/vitals";
 import type { Metric } from "@ownside/core/vitals";
 import type { Mirror } from "@ownside/replay/mirror";
 
@@ -123,7 +122,7 @@ export class ReplayTimeline {
           }
         });
       }
-      const vitals = observeVitals(
+      const vitals = hub.measureVitals(
         (metric) => {
           if (this.#active) {
             this.#vitals.push(describeVital(metric, mirror()));

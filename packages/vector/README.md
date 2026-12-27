@@ -2,14 +2,18 @@
 
 An experimental, independent implementation of the [Vector](https://www.vector.co) contact identification pixel. Bundle the ESM package with your application. The client calls `https://api.vector.co` directly and loads no remote code. It requests your pixel's settings from Vector as JSON.
 
+## Use the event handler
+
+Import `vector` from `ownside` and add `vector(options)` to the `vendors` array in [`createOwnside`](https://ownside.dev/docs/reference/events). Use the client options below and set consent on the handler. This integration starts with **marketing** consent. The handler forwards page views and skips named events.
+
 ## Typed client
 
 Vector identifies individual people. Create the client after the visitor grants permission.
 
 ```ts
-import { vectorPixel } from "@ownside/vector";
+import { createVector } from "@ownside/vector";
 
-const vector = vectorPixel({ pixelId: "px_example" });
+const vector = createVector({ pixelId: "px_example" });
 vector.on("pixel.loaded", ({ visitorId }) => console.log(visitorId));
 await vector.identify("person@example.com", { plan: "pro" });
 await vector.flush();

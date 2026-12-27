@@ -1,4 +1,4 @@
-export { installLogRocket, logRocket } from "./client.js";
+export { installLogRocket, createLogRocket } from "./client.js";
 export type {
   ClientOptions,
   EventProperties,

@@ -33,7 +33,7 @@ export interface PendoClientOptions extends SharedOptions {
   options?: PendoOptions;
 }
 /** Create a Pendo client without adding `window.pendo`. */
-export const pendo = ({
+export const createPendo = ({
   consent = true,
   options = {},
   ...shared
@@ -73,4 +73,4 @@ export const pendo = ({
   };
   return client;
 };
-export type PendoClient = ReturnType<typeof pendo>;
+export type PendoClient = ReturnType<typeof createPendo>;

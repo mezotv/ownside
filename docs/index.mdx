@@ -5,17 +5,54 @@ description: Choose a browser integration, bundle its code with your app and con
 
 Ownside ships browser integrations as npm packages. If you send a purchase to Meta, for example, your application runs the pixel code and the browser sends the purchase to Meta. You choose when the implementation changes by upgrading the package.
 
+## Send events to several vendors
+
+`createOwnside` manages consent for all 72 integrations. Of these, 58 accept events and 53 accept custom events. Call `track()` once to send a validated event to each eligible vendor. The [integration directory](/docs/integrations) lists what each vendor accepts. Set `capture: { webVitals: true }` to share Core Web Vitals across compatible providers after measurement consent.
+
+```ts
+import { createOwnside, meta, posthog } from "ownside";
+
+export const ownside = createOwnside({
+  consent: { marketing: "pending", measurement: "pending" },
+  vendors: [meta({ pixelId: "123456789" }), posthog({ token: "phc_123" })],
+});
+
+ownside.track("purchase", {
+  currency: "GBP",
+  items: [{ id: "sku-1" }],
+  order_id: "order-9",
+  value: 32.5,
+});
+
+// Call this when the visitor chooses. Until then, events wait in memory.
+ownside.consent({ marketing: "denied", measurement: "granted" });
+```
+
+See the [event handler](/docs/reference/events) for standard events, custom events and results. Use a standalone client when you need its full API.
+
+## Use one vendor's client
+
 Start with one vendor and one event. Each [integration guide](/docs/integrations) lists the client API, what it stores, where it sends data and where its behavior differs from the original script.
 
 ## Choose a package
 
 | What you need | Install | Import |
 | --- | --- | --- |
-| Only Meta Pixel | `npm install @ownside/meta` | `import { metaPixel } from "@ownside/meta"` |
+| One handler for several vendors | `npm install ownside` | `import { createOwnside, meta } from "ownside"` |
+| Only Meta Pixel | `npm install @ownside/meta` | `import { createMetaPixel } from "@ownside/meta"` |
 | Several specific vendors | `npm install @ownside/meta @ownside/posthog` | Import each client from its own package |
-| Access to every integration through one dependency | `npm install ownside` | `import { meta, posthog } from "ownside"` |
+| Access to every integration through one dependency | `npm install ownside` | `import { createMetaPixel } from "ownside/meta"` |
 
-The standalone package and the namespace expose the same functions. For example, `meta.metaPixel` is the `metaPixel` export from `@ownside/meta`. Choose one API for a given vendor.
+The standalone package and the `ownside` entry point expose the same functions. For example, `ownside/meta` has every export of `@ownside/meta`. Choose one API for a given vendor.
+
+## Find the client
+
+Client names follow one rule across all packages.
+
+- `createX` starts a typed client, for example `createMetaPixel`.
+- `installX` takes over the queue of a vendor's existing snippet, for example `installMetaPixel`.
+
+A few packages have a second client for another version of the vendor's API. Pardot has `createPardotTracking` for accounts with the consent API and `createPardotClassicTracking` for accounts without it. Adobe Target has `createAdobeTarget` and `createAtjs`.
 
 ## Send a first event
 

@@ -46,14 +46,13 @@ import {
   replayUrl,
 } from "./replay-options.js";
 import type { ReplaySettings } from "./replay-settings.js";
+import type { Override, ReplayStart } from "./replay-start.js";
 import {
   createTriggers,
   matchesBlocklist,
   minimumReached,
   startReason,
-  takeOverrides,
 } from "./replay-triggers.js";
-import type { Override } from "./replay-triggers.js";
 import type { SessionChange } from "./session.js";
 import { maskUrl, parseUrl, withoutHash } from "./urls.js";
 import {
@@ -222,7 +221,7 @@ export class ReplayRecorder {
     );
   }
 
-  start(reason?: string) {
+  start(reason?: string, pending?: ReplayStart) {
     const { session } = this.#engine;
     const settings = this.#readSettings();
     if (!session || !settings || this.started) {
@@ -241,32 +240,43 @@ export class ReplayRecorder {
     this.#restoreBuffer();
     this.#early = [];
     this.#engine.persistence.unregister(firstSnapshot);
+    let startedByTrigger = false;
     this.#triggers = createTriggers({
       engine: this.#engine,
       hooks: {
         activated: (kind) => this.#onActivated(kind === "event"),
         noted: (tag, payload) => this.custom(tag, payload),
-        started: (why, details) => this.#noteStart(why, details),
+        started: (why, details) => {
+          // Forced overrides run before the recorder exists and still need its initialization marker.
+          startedByTrigger = this.started;
+          this.#noteStart(why, details);
+        },
       },
       sessionId: () => this.#sessionId,
       settings,
     });
-    for (const override of takeOverrides(this.#engine)) {
-      this.force(override);
+    const currentStart =
+      pending?.sessionId === this.#sessionId ? pending : undefined;
+    if (currentStart) {
+      for (const kind of ["sampling", "flag", "event", "url"] as const) {
+        if (currentStart.overrides.has(kind)) {
+          this.force(kind);
+        }
+      }
     }
     this.#triggers.decide(this.#sessionId);
     this.#lifetime = new AbortController();
     // A session that is not sampled is watched too, because the next one may be.
-    this.#record(settings);
+    this.#record(settings, currentStart);
     if (!this.started) {
       return;
     }
     this.#listen();
-    if (this.status === "active") {
+    if (this.status === "active" && !startedByTrigger) {
       this.#noteStart(reason ?? "recording_initialized");
     }
   }
-  #record(settings: ReplaySettings) {
+  #record(settings: ReplaySettings, pending: ReplayStart | undefined) {
     this.#limit ??= new MutationLimit(
       this.#page,
       this.#interval > 0 ? this.#interval : snapshotInterval,
@@ -309,6 +319,10 @@ export class ReplayRecorder {
       });
       this.#recording = recording;
       this.#failed = false;
+      // An earlier event can release the interaction hold before the initial URL matches.
+      if (pending) {
+        this.#triggers?.onPending(pending);
+      }
       ready = true;
       for (const event of early) {
         this.#onEvent(event);

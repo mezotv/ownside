@@ -38,7 +38,7 @@ type Globals = Window & {
 };
 
 /** Start the chat of an account, and control it with the same calls as `window.adaEmbed`. */
-export const adaChat = (options: AdaOptions) => {
+export const createAda = (options: AdaOptions) => {
   const { account, consent, translations, verify, zendeskChat, ...settings } =
     options;
   const { embed, ...handle } = createEmbed(settings, {
@@ -53,7 +53,7 @@ export const adaChat = (options: AdaOptions) => {
   const { consent: choose, dispose, flush } = handle;
   return { consent: choose, dispose, embed, flush, ready };
 };
-export type AdaChat = ReturnType<typeof adaChat>;
+export type AdaChat = ReturnType<typeof createAda>;
 
 export type InstallAdaOptions = Partial<AdaOptions>;
 

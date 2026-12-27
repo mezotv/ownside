@@ -18,7 +18,9 @@ import type { StorageGroup } from "./property-names.js";
 import {
   isMissing,
   isRecord,
+  listOf,
   merge,
+  numberOf,
   parseJson,
   recordOf,
   sameValue,
@@ -46,6 +48,7 @@ const groupNames: readonly StorageGroup[] = ["flags", "surveys"];
 /** State that another tab may refresh while this tab keeps its own copy. */
 const sharedNames: readonly string[] = [
   ...storageGroups.flags,
+  stored.sessionId,
   stored.personProperties,
   stored.facebookClick,
   stored.facebookBrowser,
@@ -113,6 +116,32 @@ const usableCookie = (text: string | null) => {
   return Object.fromEntries(entries);
 };
 
+/** A missing or damaged session must not displace a usable copy for the same visitor. */
+const sessionTimes = (props: Properties) => {
+  const [at, id, began] = listOf(props[stored.sessionId]);
+  const activity = numberOf(at);
+  const start = numberOf(began) ?? activity;
+  return textOf(id)?.trim() && activity !== undefined && start !== undefined
+    ? { activity, start }
+    : undefined;
+};
+const preferLocalSession = (local: Properties, cookie: Properties) => {
+  if (
+    cookie[stored.distinctId] !== undefined &&
+    cookie[stored.distinctId] !== local[stored.distinctId]
+  ) {
+    return false;
+  }
+  const saved = sessionTimes(local);
+  const shared = sessionTimes(cookie);
+  return (
+    saved !== undefined &&
+    (!shared ||
+      saved.start > shared.start ||
+      (saved.start === shared.start && saved.activity > shared.activity))
+  );
+};
+
 /** Properties and internal state for one project, kept in the storage the page selected. */
 export class Persistence {
   readonly name: string;
@@ -125,6 +154,8 @@ export class Persistence {
   #timer: ReturnType<typeof setTimeout> | undefined;
   #identityDirty = false;
   #identityChanged = false;
+  #identityRevision = 0;
+
   readonly #dirty = new Set<string>();
   /** The exact text this tab last saw under each storage name. */
   readonly #seen = new Map<string, string | null>();
@@ -158,6 +189,18 @@ export class Persistence {
       this.save();
     }
     this.#observe();
+  }
+
+  /** Distinguish a return to an earlier visitor from an uninterrupted visit. */
+  get identityRevision() {
+    return this.#identityRevision;
+  }
+
+  #replace(props: Properties) {
+    if (props[stored.distinctId] !== this.props[stored.distinctId]) {
+      this.#identityRevision += 1;
+    }
+    this.props = props;
   }
 
   get disabled() {
@@ -198,6 +241,24 @@ export class Persistence {
     return this.#mirrors && this.#options.cookieWinsOnConflict;
   }
 
+  /** Only a new registration can start over after deletion. A timer must never do so. */
+  reconcileRemovedCookie() {
+    if (
+      this.#disabled ||
+      this.#backend !== cookieBackend ||
+      (!this.#seen.get(this.name) &&
+        this.props[stored.distinctId] !== undefined) ||
+      !this.isErased
+    ) {
+      return false;
+    }
+    this.load();
+    this.#dirty.clear();
+    this.#identityDirty = false;
+    this.#identityChanged = true;
+    return true;
+  }
+
   #observe() {
     const { signal } = this.#controller;
     const flush = () => this.flush();
@@ -232,7 +293,7 @@ export class Persistence {
       this.#seen.set("cookie", cookieText);
       props = this.#mergeCookie(local, cookieText);
     }
-    this.props = props;
+    this.#replace(props);
     if (this.#splits) {
       for (const group of groupNames) {
         const name = this.#groupName(group);
@@ -265,6 +326,9 @@ export class Persistence {
       }
     }
     const next = merge(props, cookie);
+    if (preferLocalSession(local, cookie)) {
+      next[stored.sessionId] = local[stored.sessionId];
+    }
     const changed =
       hasIdentity &&
       (next[stored.distinctId] !== local[stored.distinctId] ||
@@ -310,7 +374,7 @@ export class Persistence {
     }
     this.#seen.set("cookie", text);
     const previous = this.props;
-    this.props = this.#mergeCookie(previous, text);
+    this.#replace(this.#mergeCookie(previous, text));
     return true;
   }
 
@@ -343,6 +407,9 @@ export class Persistence {
     }
     let changed = false;
     for (const key of sharedNames) {
+      if (key === stored.sessionId && !this.#canAdoptSession(incoming)) {
+        continue;
+      }
       const belongs = group
         ? storageGroups[group].includes(key)
         : !(this.#splits && storageGroups.flags.includes(key));
@@ -359,6 +426,14 @@ export class Persistence {
     if (changed) {
       this.onFlagsChanged?.();
     }
+  }
+
+  #canAdoptSession(local: Properties) {
+    return (
+      this.#ownedBy(local) &&
+      (!this.#cookieLeads ||
+        preferLocalSession(local, usableCookie(cookieBackend.read(this.name))))
+    );
   }
 
   #ownedBy(other: Properties) {
@@ -394,6 +469,22 @@ export class Persistence {
       return;
     }
     this.syncCookie();
+    if (this.#backend === cookieBackend && !this.#identityDirty) {
+      // A delayed save must not restore a visitor replaced or removed by another tab.
+      const text = cookieBackend.read(this.name);
+      if (text !== this.#seen.get(this.name)) {
+        const other = recordOf(parseJson(text));
+        if (
+          !text ||
+          other[stored.distinctId] !== this.props[stored.distinctId]
+        ) {
+          return;
+        }
+        if (!this.#dirty.has(stored.sessionId)) {
+          this.props[stored.sessionId] = other[stored.sessionId];
+        }
+      }
+    }
     if (this.isLocal) {
       const names = this.#splits
         ? [this.name, ...groupNames.map((group) => this.#groupName(group))]
@@ -478,7 +569,7 @@ export class Persistence {
 
   clear() {
     this.#erase();
-    this.props = {};
+    this.#replace({});
     this.#identityDirty = true;
   }
   remove() {
@@ -500,7 +591,14 @@ export class Persistence {
     if (this.#disabled || this.#backend.kind === "memory") {
       return;
     }
-    const fresh = recordOf(parseJson(this.#backend.read(this.name)))[name];
+    const latest = recordOf(parseJson(this.#backend.read(this.name)));
+    if (name === stored.sessionId && this.#cookieLeads) {
+      this.syncCookie();
+      if (!this.#canAdoptSession(latest)) {
+        return;
+      }
+    }
+    const fresh = latest[name];
     if (fresh !== undefined) {
       this.props[name] = fresh;
     }
@@ -514,6 +612,9 @@ export class Persistence {
   }
 
   #change(name: string, value?: Value) {
+    if (name === stored.distinctId && this.props[name] !== value) {
+      this.#identityRevision += 1;
+    }
     if (name === stored.distinctId || name === stored.userState) {
       this.#identityDirty ||= this.props[name] !== value;
     }
@@ -570,6 +671,17 @@ export class Persistence {
     if (present.length > 0) {
       this.save();
     }
+  }
+
+  rewrite(change: (value: Value, name: string) => Value) {
+    this.syncCookie();
+    for (const [name, value] of Object.entries(this.props)) {
+      const next = change(value, name);
+      if (!sameValue(next, value)) {
+        this.#change(name, next);
+      }
+    }
+    this.save();
   }
 
   startTimer(event: string, time: number) {

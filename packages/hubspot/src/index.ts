@@ -42,7 +42,7 @@ export type { Surveys } from "./surveys.js";
 export type HubSpotClient = ReturnType<typeof createCore>["client"];
 
 /** Create a client that keeps HubSpot's queues to itself. */
-export const hubSpot = (options: HubSpotOptions): HubSpotClient =>
+export const createHubSpot = (options: HubSpotOptions): HubSpotClient =>
   createCore(options, {}).client;
 
 const marks = [

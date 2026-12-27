@@ -6,10 +6,11 @@ import type { EventParts } from "./events.js";
 /** Report how fast the page loads and how it responds. */
 export const watchVitals = (
   { hosts, settings, signal }: Context,
-  { pages, session, visitor }: EventParts
+  { pages, session, visitor }: EventParts,
+  measure = observeVitals
 ) => {
   const start = performance.now();
-  const vitals = observeVitals(
+  const vitals = measure(
     ({ name, navigationType, rating, value }) => {
       // The original starts to listen too late for a page that is already painted.
       const isEarly =

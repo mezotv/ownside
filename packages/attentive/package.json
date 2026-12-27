@@ -1,6 +1,6 @@
 {
   "name": "@ownside/attentive",
-  "version": "0.0.1",
+  "version": "0.2.0",
   "description": "Local TypeScript implementation of Attentive tag",
   "homepage": "https://ownside.dev",
   "license": "MIT",

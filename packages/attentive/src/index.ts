@@ -57,7 +57,7 @@ const consentSwitch = (start: (signal: AbortSignal) => void) => {
 };
 
 /** Report shop events to Attentive and show its creatives. */
-export const attentive = (options: AttentiveOptions) => {
+export const createAttentive = (options: AttentiveOptions) => {
   const tag = new Tag(options);
   const gate = consentSwitch((signal) => tag.start(signal));
   if (options.consent !== false) {

@@ -2,12 +2,18 @@
 
 Bundle Pinterest Tag event delivery in your application. Updates arrive through npm. This experimental client sends events to Pinterest directly and never downloads Pinterest JavaScript.
 
+## Use the event handler
+
+Import `pinterest` from `ownside` and add `pinterest(options)` to the `vendors` array in [`createOwnside`](https://ownside.dev/docs/reference/events). Use the client options below and set consent on the handler. This integration starts with **marketing** consent.
+
+`purchase` becomes `checkout`. `add_to_cart` becomes `addtocart`. `begin_checkout` becomes `initiatecheckout`. `generate_lead` becomes `lead`. `sign_up` becomes `signup`. The handler forwards page views. For custom events, include `shareWith: ["pinterest"]` in the declaration.
+
 ## Typed client
 
 ```ts
-import { pinterest } from "@ownside/pinterest";
+import { createPinterest } from "@ownside/pinterest";
 
-const tag = pinterest({ tagId: "1234567890123", consent: false });
+const tag = createPinterest({ tagId: "1234567890123", consent: false });
 
 // Call this after your consent manager grants permission.
 tag.setConsent(true);
@@ -48,7 +54,7 @@ The adapter drains pending commands, forwards future calls and queue pushes, and
 ```ts
 const form = document.querySelector("form#signup");
 if (form) {
-  const client = pinterest({
+  const client = createPinterest({
     tagId: "1234567890123",
     consent: false,
     matchingScope: form,

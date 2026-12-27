@@ -2,6 +2,12 @@
 
 An experimental, independent implementation of Segment's [Analytics.js 2.0](https://segment.com/docs/connections/sources/catalog/libraries/website/javascript/). Bundle the ESM package with your application. The client downloads the account settings from `https://cdn.segment.com` as JSON, posts events to `https://api.segment.io/v1` and loads no remote code.
 
+## Use the event handler
+
+Import `segment` from `ownside` and add `segment(options)` to the `vendors` array in [`createOwnside`](https://ownside.dev/docs/reference/events). Use the client options below and set consent on the handler. This integration starts with **marketing** consent. All five standard events keep their names. The handler forwards page views. For custom events, include `shareWith: ["segment"]` in the declaration.
+
+Check your destinations before granting marketing consent. The handler sends page and track calls and turns off the initial automatic page view.
+
 ## Typed client
 
 ```ts

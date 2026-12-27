@@ -4,14 +4,18 @@ An experimental, independent implementation of [Gorgias Chat](https://docs.gorgi
 
 No live account was tested. Try it with your own chat before you rely on it.
 
+## Use the event handler
+
+Import `gorgias` from `ownside` and add `gorgias(options)` to the `vendors` array in [`createOwnside`](https://ownside.dev/docs/reference/events). Use the client options below and set consent on the handler. This integration starts with **marketing** consent. The handler manages startup, withdrawal and disposal. It skips named events and page views.
+
 ## Typed client
 
 Create the client in a browser after the visitor agrees.
 
 ```ts
-import { gorgiasChat } from "@ownside/gorgias";
+import { createGorgias } from "@ownside/gorgias";
 
-const chat = gorgiasChat({ appKey: "your-app-key" });
+const chat = createGorgias({ appKey: "your-app-key" });
 await chat.captureEmail("ada@example.com");
 await chat.send("Where is my order?");
 chat.on("message:received", (message) => console.log(message));
@@ -78,7 +82,7 @@ Use `await GorgiasChat.init()` before you call other methods. A method that is c
 ## Optional features
 
 ```ts
-const chat = gorgiasChat({
+const chat = createGorgias({
   appKey: "your-app-key",
   recaptcha: () => grecaptcha.execute("your-site-key"),
   convert: {

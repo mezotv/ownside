@@ -1,5 +1,6 @@
 import { consentGate, exposeGlobal, installOnce } from "@ownside/core/client";
 import { installations as createRegistry } from "@ownside/core/lifecycle";
+import { accountClaims } from "@ownside/events/accounts";
 
 import { parseCommand } from "./commands.js";
 import type { Command } from "./commands.js";
@@ -7,7 +8,7 @@ import type { ConsentSignal, ConsentValue } from "./consent.js";
 import { contactRecord } from "./contact-record.js";
 import { findContacts } from "./contacts.js";
 import type { AutomaticContacts } from "./contacts.js";
-import { tagEngine } from "./engine.js";
+import { isKnownTag, splitNames, tagEngine } from "./engine.js";
 import type { TagEngine, TagOptions } from "./engine.js";
 import { isCommand, pageLayer } from "./page-layer.js";
 import type { Entry, LayerHost } from "./page-layer.js";
@@ -49,11 +50,21 @@ export interface GtagOptions extends TagOptions {
 
 const createClient = (
   options: GtagOptions,
+  route: string,
   { isGlobal = false, layer }: { isGlobal?: boolean; layer?: LayerReader } = {}
 ) => {
   let engine: TagEngine | undefined;
   let disposed = false;
   let container: string | undefined;
+  const claims = accountClaims(route);
+  const claim = (target: string) => {
+    for (const tag of [target, ...(options.tags?.[target] ?? [])]) {
+      // A listener of the claim before can dispose this client.
+      if (!disposed && isKnownTag(tag)) {
+        claims.add(`google:${tag.split("/")[0]}`);
+      }
+    }
+  };
   // A new grant starts with the settings that the page has given so far.
   const remembered: Command[] = [];
   const gate = consentGate((signal) => {
@@ -76,6 +87,18 @@ const createClient = (
     }
     // A container fires its own tags again after a new grant.
     const isManaged = "container" in command;
+    if (command.type === "config") {
+      claim(command.id);
+    } else if (command.type === "event" && isManaged) {
+      // The tags of a container need no config command.
+      for (const target of splitNames(command.fields.send_to)) {
+        claim(target);
+      }
+    }
+    // A listener of a claim can dispose this client.
+    if (disposed) {
+      return;
+    }
     if (!isManaged && command.type !== "event" && command.type !== "get") {
       remembered.push(command);
     }
@@ -109,6 +132,7 @@ const createClient = (
       execute(["consent", "update", states]),
     dispose() {
       disposed = true;
+      claims.release();
       gate.dispose();
       remembered.length = 0;
     },
@@ -183,7 +207,10 @@ const createClient = (
 
 /** Create an independent client that leaves the globals of the page alone. */
 export const createGtag = (options: GtagOptions) => {
-  const { execute: _execute, ...client } = createClient(options);
+  const { execute: _execute, ...client } = createClient(
+    options,
+    "createGtag()"
+  );
   return client;
 };
 export type GtagClient = ReturnType<typeof createGtag>;
@@ -217,7 +244,7 @@ const install = (options: InstallOptions, host: GtagHost) => {
   const queues = host as Record<string, Entry[] | undefined> & GtagHost;
   const queue = queues[name] ?? [];
   queues[name] = queue;
-  const { execute, ...client } = createClient(options, {
+  const { execute, ...client } = createClient(options, "installGtag()", {
     isGlobal: true,
     layer: (key) => readLayer(queue, key),
   });

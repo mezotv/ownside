@@ -81,7 +81,9 @@ export const lastPlugins = (
           ),
         ]
       : []),
-    ...(isChosen(autocapture, "webVitals") ? [vitalsPlugin()] : []),
+    ...(options.measureVitals || isChosen(autocapture, "webVitals")
+      ? [vitalsPlugin(options.measureVitals)]
+      : []),
     ...(performance
       ? [
           performancePlugin(

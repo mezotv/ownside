@@ -1,6 +1,6 @@
 {
   "name": "@ownside/analytics-js",
-  "version": "0.0.1",
+  "version": "0.2.0",
   "description": "Shared Analytics.js event model for Ownside providers",
   "homepage": "https://ownside.dev",
   "license": "MIT",

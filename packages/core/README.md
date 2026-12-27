@@ -11,7 +11,7 @@ Browser operations shared by Ownside providers. Import the subpaths you use. Imp
 | `/storage` | Read, write or remove values even when the browser can deny access. A null write removes the key. |
 | `/navigation` | Share one pair of history wrappers per History object per loaded core module. Dispose each subscription independently. |
 | `/lifecycle` | Register one installation per host in a provider-owned registry and release it only if the handle still matches. |
-| `/transport` | Attempt a beacon and return false on rejection so the caller can choose a fallback. |
+| `/transport` | Attempt a beacon and return false on rejection so the caller can choose a fallback. `privateBeacon` sends a request that outlives the page with only the origin of the site as its referrer, and can report a request that the browser refuses later. Without support for `keepalive` it uses a beacon, which follows the page's own referrer policy. |
 | `/request` | Send a request through XMLHttpRequest. A network failure resolves with status 0. Nothing is sent if the signal is already aborted. |
 | `/page` | Observe routes and link clicks, recognize local and automated pages, and wait for the document to be parsed. |
 | `/client` | Tie work, timers and page globals to consent, install once per page and track unfinished work for `flush()`. |
@@ -26,7 +26,7 @@ Browser operations shared by Ownside providers. Import the subpaths you use. Imp
 | `/forms` | Report changed form fields with their position, and submitted forms with the button that sent them. Resolve the address of a form. Read a form member that a field with the same name hides. Recognize fields with CSRF tokens and similar values, which code that reads forms by itself must leave out. |
 | `/consent-record` | Show the state of Google Consent Mode in `google_tag_data.ics` until the signal aborts. |
 | `/youtube` | Follow embedded YouTube players through their messages, without loading the player library. |
-| `/vitals` | Measure TTFB, FCP, LCP, CLS and INP with attribution until the client is disposed. |
+| `/vitals` | Measure TTFB, FCP, LCP, CLS and INP until the client is disposed, with or without attribution. |
 
 Each provider owns consent, attribution precedence, cookie lifetime, normalization, event formats, routing and delivery policy. Keep the same core version across providers to share navigation subscriptions. Run `pnpm run build` at the repository root before building a single dependent package directly.
 
@@ -39,6 +39,8 @@ Pass a trusted container to `readContact` only after permission to match contact
 `observeRules(scope, rules, onMatch)` handles dynamically inserted descendants and ignores invalid selectors. If a callback throws synchronously, the observer catches the error and continues checking the remaining rules. Call its disposer on teardown. Check consent in the handler before reading fields or dispatching an event. The module does not store values, execute remote configuration or send requests.
 
 ## Web vitals
+
+For multiple vendors, use the [event handler](https://ownside.dev/docs/reference/events) with `capture.webVitals`. It calls `shareVitals()` once per measurement grant. Subscribers can select metrics, choose interim reports and finalize their own readings without stopping other clients. The source owns the interaction threshold, attribution and soft navigation tracking. Use `observeVitals` directly to configure those for one client.
 
 ```ts
 import { observeVitals } from "@ownside/core/vitals";
@@ -56,6 +58,8 @@ vitals.dispose();
 ```
 
 This is an independent implementation of the [published metric definitions](https://web.dev/articles/vitals). `Metric` is a union, so checking `name` narrows `entries` and `attribution`. Create the client only after permission to measure. It reads selectors, resource URLs and page URLs but stores and sends nothing.
+
+Use `observeBasicVitals` when you only need metric values and navigation metadata without attribution or ratings. It drops the selector, resource, and long-animation-frame attribution code from your bundle.
 
 | Option | Behavior |
 | --- | --- |

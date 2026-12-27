@@ -1,12 +1,22 @@
 import type { TicketQuery } from "./conversation-api.js";
-import { ConversationManager } from "./conversation-manager.js";
-import type { VisitorLinks } from "./conversation-manager.js";
+import type {
+  ConversationManager,
+  VisitorLinks,
+} from "./conversation-manager.js";
 import type { VisitorTraits, WidgetState } from "./conversation-state.js";
-import { mergeThemes } from "./conversation-theme.js";
 import type { Feature, Host } from "./host.js";
 import type { ConversationTheme } from "./options.js";
 import { isFlag, isMissing, recordOf, textOf } from "./values.js";
 import type { Properties } from "./values.js";
+
+const mergeThemes = (
+  earlier: ConversationTheme | undefined,
+  changes: ConversationTheme | undefined
+): ConversationTheme => ({
+  ...earlier,
+  ...changes,
+  dark: { ...earlier?.dark, ...changes?.dark },
+});
 
 export type UnavailableReason =
   | "consent_opted_out"
@@ -23,6 +33,8 @@ export class Conversations implements Feature {
   readonly #host: Host;
   readonly #links: VisitorLinks;
   #manager: ConversationManager | undefined;
+  #loading: Promise<void> | undefined;
+  #generation = 0;
   #isEnabled: boolean | undefined;
   #settings: Properties = {};
   #settled: "failed" | "loaded" | undefined;
@@ -95,6 +107,7 @@ export class Conversations implements Feature {
     const { config, log } = this.#host;
     if (
       this.#manager ||
+      this.#loading ||
       this.#timer !== undefined ||
       config.disable_conversations ||
       this.#isRefused ||
@@ -115,26 +128,56 @@ export class Conversations implements Feature {
   #cancelLoad() {
     clearTimeout(this.#timer);
     this.#timer = undefined;
+    this.#generation += 1;
+    this.#loading = undefined;
   }
   #load() {
-    if (this.#host.config.disable_conversations || this.#isRefused) {
+    if (
+      this.#manager ||
+      this.#loading ||
+      this.#host.config.disable_conversations ||
+      this.#isRefused
+    ) {
       return;
     }
-    const manager = new ConversationManager(
-      this.#host,
-      this.#settings,
-      this.#links
-    );
-    this.#manager = manager;
-    if (this.#theme) {
-      manager.setTheme(this.#theme);
-    }
-    const wanted = this.#wanted;
-    this.#wanted = undefined;
-    if (wanted === "open") {
-      manager.open();
-    } else if (wanted) {
-      manager.close();
+    this.#loading = this.#loadManager(this.#generation);
+  }
+  async #loadManager(generation: number) {
+    try {
+      const { ConversationManager } = await import("./conversation-manager.js");
+      if (generation !== this.#generation) {
+        return;
+      }
+      this.#loading = undefined;
+      if (
+        this.#host.signal.aborted ||
+        this.#host.config.disable_conversations ||
+        this.#isRefused
+      ) {
+        return;
+      }
+      const manager = new ConversationManager(
+        this.#host,
+        this.#settings,
+        this.#links
+      );
+      this.#manager = manager;
+      if (this.#theme) {
+        manager.setTheme(this.#theme);
+      }
+      const wanted = this.#wanted;
+      this.#wanted = undefined;
+      if (wanted === "open") {
+        manager.open();
+      } else if (wanted) {
+        manager.close();
+      }
+    } catch (error) {
+      if (generation !== this.#generation) {
+        return;
+      }
+      this.#loading = undefined;
+      this.#host.log.error("Could not load conversations.", String(error));
     }
   }
 
@@ -160,7 +203,9 @@ export class Conversations implements Feature {
     if (!textOf(this.#settings.token)) {
       return "missing_token";
     }
-    return this.#timer === undefined ? "not_loaded" : "initializing";
+    return this.#timer === undefined && !this.#loading
+      ? "not_loaded"
+      : "initializing";
   }
   isVisible() {
     return this.#manager?.isVisible ?? false;

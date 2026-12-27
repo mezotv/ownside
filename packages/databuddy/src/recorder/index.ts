@@ -89,12 +89,11 @@ const createRecorder = (
   host: ReplayHost,
   onState: (state: ReplayState) => void,
   sessionId: string,
-  isRecordingAllowed: () => boolean
+  isRecordingAllowed: () => boolean,
+  rules: ReplayOptions
 ) => {
   const { apiUrl, options } = host;
   const { clientId, maskPatterns, trackHashChanges = false } = options;
-  const rules =
-    options.replay === true || !options.replay ? {} : options.replay;
   const controller = new AbortController();
   const { signal } = controller;
   const clean = createCleaner(maskPatterns);
@@ -392,7 +391,11 @@ const createRecorder = (
 type Recorder = ReturnType<typeof createRecorder>;
 
 /** Wait for the visitor's first interaction, then record their session. */
-export const createReplay = (signal: AbortSignal, host: ReplayHost) => {
+export const createReplay = (
+  signal: AbortSignal,
+  host: ReplayHost,
+  rules: ReplayOptions = {}
+) => {
   const { clientId } = host.options;
   let current: Recorder | undefined;
   let isAcknowledged = false;
@@ -443,7 +446,8 @@ export const createReplay = (signal: AbortSignal, host: ReplayHost) => {
           state = next;
         },
         sessionId,
-        isRecordingAllowed
+        isRecordingAllowed,
+        rules
       );
     }
   };
@@ -530,3 +534,4 @@ export const createReplay = (signal: AbortSignal, host: ReplayHost) => {
   };
 };
 export type Replay = ReturnType<typeof createReplay>;
+export type ReplayPlugin = (signal: AbortSignal, host: ReplayHost) => Replay;

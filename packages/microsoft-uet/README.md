@@ -2,14 +2,18 @@
 
 An experimental, independent implementation of the [Microsoft Advertising UET tag](https://help.ads.microsoft.com/apex/index/3/en/56682). Bundle the ESM package with your application. The client requests images and beacons from `bat.bing.com` and `bat.bing.net` directly and loads no remote code or settings.
 
+## Use the event handler
+
+Import `microsoftUet` from `ownside` and add `microsoftUet(options)` to the `vendors` array in [`createOwnside`](https://ownside.dev/docs/reference/events). Use the client options below and set consent on the handler. This integration starts with **marketing** consent. All five standard events keep their names. The handler forwards page views. For custom events, include `shareWith: ["microsoft-uet"]` in the declaration.
+
 ## Typed client
 
 Create a client in a browser context after the visitor grants permission. It sends no page load until you call `pageView()`.
 
 ```ts
-import { microsoftUet } from "@ownside/microsoft-uet";
+import { createMicrosoftUet } from "@ownside/microsoft-uet";
 
-const uet = microsoftUet({ id: "99000001" });
+const uet = createMicrosoftUet({ id: "99000001" });
 uet.pageView();
 uet.event("purchase", {
   transaction_id: "order-123",

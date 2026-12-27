@@ -2,14 +2,18 @@
 
 An experimental, independent implementation of the [Intercom Messenger](https://developers.intercom.com/installing-intercom/web/installation). Bundle the ESM package with your application. It loads no Intercom scripts. Workspace settings, messages and pictures are fetched as data.
 
+## Use the event handler
+
+Import `intercom` from `ownside` and add `intercom(options)` to the `vendors` array in [`createOwnside`](https://ownside.dev/docs/reference/events). Use the client options below and set consent on the handler. This integration starts with **marketing** consent. All five standard events keep their names. For custom events, include `shareWith: ["intercom"]` in the declaration.
+
 ## Typed client
 
 Create the client in a browser after the visitor agrees.
 
 ```ts
-import { intercomMessenger } from "@ownside/intercom";
+import { createIntercom } from "@ownside/intercom";
 
-const messenger = intercomMessenger({ appId: "abc12345" });
+const messenger = createIntercom({ appId: "abc12345" });
 messenger.identify({
   email: "ada@example.com",
   userId: "user-42",

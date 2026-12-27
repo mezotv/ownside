@@ -44,8 +44,8 @@ export type { HeatmapSessionRecording } from "./recordings/heatmap-session-recor
 export type { PageSettings, RecordingSettings } from "./recordings/settings.js";
 export type { TrackerRecording } from "./recordings/tracker-recording.js";
 export { matomoPlugins } from "./plugins.js";
-export { Matomo } from "./matomo.js";
-export { Tracker } from "./tracker.js";
+export type { Matomo } from "./matomo.js";
+export type { Tracker } from "./tracker.js";
 export type { AttributionInfo } from "./attribution.js";
 export type { ContentBlock } from "./content-blocks.js";
 export type { CustomVariable, VariableScope } from "./custom-values.js";

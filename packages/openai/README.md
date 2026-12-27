@@ -7,9 +7,9 @@ An experimental, independent implementation of the [ChatGPT Ads Measurement Pixe
 Initialize in a secure browser context after the visitor grants permission. Creating a client queues an SDK initialization event. Call `pageView()` explicitly.
 
 ```ts
-import { openaiPixel } from "@ownside/openai";
+import { createOpenAIPixel } from "@ownside/openai";
 
-const pixel = openaiPixel({ pixelId: "px_example" });
+const pixel = createOpenAIPixel({ pixelId: "px_example" });
 pixel.pageView();
 pixel.measure(
   "order_created",
@@ -25,6 +25,21 @@ await pixel.flush();
 ```
 
 Use minor currency units and the same event ID as the corresponding server event. The `Measurement` tuple type maps supported event names to contents, customer action, plan enrollment and custom payloads. For a custom conversion, use `pixel.measure("custom", { type: "custom" }, { custom_event_name: "sample_request" })`. Call `pixel.dispose()` to discard pending events and detach listeners.
+
+## Use the event handler
+
+Import `createOwnside` from `ownside` to manage events, consent and page views across vendors. See the [event handler guide](https://ownside.dev/docs/reference/events).
+
+```ts
+import { createOwnside, openai } from "ownside";
+
+const ownside = createOwnside({
+  consent: { marketing: "pending", measurement: "pending" },
+  vendors: [openai({ pixelId: "YOUR_PIXEL_ID" })],
+});
+```
+
+ChatGPT Ads takes the standard events only, so it skips custom events. Amounts are converted to the currency's minor unit for you. Do not also create this account with `createOpenAIPixel()`, because its events would count twice. Ownside reports it if you do.
 
 ## Existing snippets
 
@@ -79,7 +94,7 @@ Encode the prepared string in UTF-8, hash it with SHA-256 and supply the 64 lowe
 ```ts
 const form = document.querySelector("form#signup");
 if (form) {
-  const client = openaiPixel({
+  const client = createOpenAIPixel({
     pixelId: "px_example",
     matchingScope: form,
     rules: [

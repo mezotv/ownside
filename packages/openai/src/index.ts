@@ -1,6 +1,7 @@
 import { observeRules } from "@ownside/core/automation";
 import { installations as createRegistry } from "@ownside/core/lifecycle";
 import { tryBeacon } from "@ownside/core/transport";
+import { accountClaims } from "@ownside/events/accounts";
 
 import { offerBatch, requestClick } from "./app.js";
 import { formMatch } from "./automation.js";
@@ -340,7 +341,12 @@ class Pixel {
 
 // The browser dispatches storage events only to other documents.
 const withdrawals = new WeakMap<Document, Set<() => () => void>>();
-const client = (account: Partial<AccountOptions>, granted: boolean) => {
+const client = (
+  account: Partial<AccountOptions>,
+  granted: boolean,
+  route: string
+) => {
+  const claims = accountClaims(route);
   const listeners = withdrawals.get(document) ?? new Set<() => () => void>();
   withdrawals.set(document, listeners);
   let allowed = granted && !denied();
@@ -393,6 +399,14 @@ const client = (account: Partial<AccountOptions>, granted: boolean) => {
   const measure = (...args: Measurement) => measureEvent(undefined, args);
   const measureSingle = (pixelId: string, ...args: Measurement) =>
     measureEvent(pixelId, args);
+  const update = (pixel: Pixel, input: InitOptions) => {
+    if (Object.hasOwn(input, "user")) {
+      pixel.user = matching(input.user);
+    }
+    if (input.debug !== undefined) {
+      pixel.debug = input.debug;
+    }
+  };
   const init = (input: InitOptions) => {
     if (disposed || !input) {
       return;
@@ -404,17 +418,13 @@ const client = (account: Partial<AccountOptions>, granted: boolean) => {
     }
     const settings = { ...configs.get(id), ...input, pixelId: id };
     configs.set(id, { debug: settings.debug ?? false, pixelId: id });
-    if (!allowed || denied()) {
+    // A listener of the claim can dispose this client.
+    if (!claims.add(`openai:${id}`) || !allowed || denied()) {
       return;
     }
     const existing = pixels.get(id);
     if (existing) {
-      if (Object.hasOwn(input, "user")) {
-        existing.user = matching(input.user);
-      }
-      if (input.debug !== undefined) {
-        existing.debug = input.debug;
-      }
+      update(existing, input);
       return;
     }
     const selected = account.pixelId === id ? account : undefined;
@@ -508,6 +518,7 @@ const client = (account: Partial<AccountOptions>, granted: boolean) => {
   document.addEventListener("visibilitychange", visibility);
   const dispose = () => {
     disposed = true;
+    claims.release();
     listeners.delete(withdraw);
     const abort = clear();
     configs.clear();
@@ -557,11 +568,11 @@ const client = (account: Partial<AccountOptions>, granted: boolean) => {
   });
 };
 
-export const openaiPixel = (options: ClientOptions) => {
+export const createOpenAIPixel = (options: ClientOptions) => {
   if (!options.pixelId?.trim()) {
     throw new TypeError("Expected a pixel ID");
   }
-  const api = client(options, options.consent !== false);
+  const api = client(options, options.consent !== false, "createOpenAIPixel()");
   if (options.consent) {
     api.consent(true);
   }
@@ -596,7 +607,11 @@ export const installOpenAIPixel = (options: InstallOptions = {}) => {
   if (previous?.__oaiqInitialized) {
     throw new Error("An OpenAI pixel is already installed");
   }
-  const api = client(options, options.consent !== false);
+  const api = client(
+    options,
+    options.consent !== false,
+    "installOpenAIPixel()"
+  );
   host.oaiq = api;
   installations.set(host, api);
   const cleanup = api.dispose;

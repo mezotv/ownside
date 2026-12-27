@@ -12,7 +12,7 @@ Search your templates and tag manager for the vendor's script URL. Check the bro
 
 ## Choose how to send events
 
-Use the typed client when your app owns the event calls. If a tag manager or another plugin already pushes commands to a queue, keep the queue stub and use the package's installer when the guide supports it.
+If your app owns the event calls, check the [integration directory](/docs/integrations) for event and page support. The [event handler](/docs/reference/events) can manage consent for every integration. Use the standalone client for vendor-specific calls. If a tag manager or another plugin already pushes commands to a queue, keep the queue stub and use the package's installer when the guide supports it.
 
 For example, a page that queues Meta commands on `window.fbq` can load the adapter once in the browser after the visitor grants permission.
 

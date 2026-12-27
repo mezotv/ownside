@@ -2,14 +2,20 @@
 
 An experimental, independent implementation of the [Promptwatch](https://promptwatch.com/) client script. Bundle the ESM package with your application. It posts directly to `https://ingest.promptwatch.com/event` and loads no remote code.
 
+## Use the event handler
+
+Import `promptwatch` from `ownside` and add `promptwatch(options)` to the `vendors` array in [`createOwnside`](https://ownside.dev/docs/reference/events). Use the client options below and set consent on the handler. This integration starts with **measurement** consent. All five standard events keep their names. The handler forwards page views. Declared custom events are included.
+
+The event API receives the name only. Declared fields stay out of this call.
+
 ## Typed client
 
 The client reports the current page when it starts, then each `pushState`, `popstate` and `hashchange` navigation.
 
 ```ts
-import { promptwatchAnalytics } from "@ownside/promptwatch";
+import { createPromptwatch } from "@ownside/promptwatch";
 
-const promptwatch = promptwatchAnalytics({ projectId: "YOUR_PROJECT_ID" });
+const promptwatch = createPromptwatch({ projectId: "YOUR_PROJECT_ID" });
 const accepted = await promptwatch.track("signup");
 ```
 

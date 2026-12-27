@@ -12,6 +12,8 @@ const delay = 5000;
 
 /** One event, split by how a batch repeats its parts. */
 export interface Entry {
+  /** The consent fields of the request as they are now. */
+  consent?: () => Query;
   /** The address belongs to a server container, which has its own rules. */
   container?: boolean;
   /** Always repeated. */
@@ -102,7 +104,11 @@ const sizeOf = ({ event, page }: Entry) =>
   encodeQuery(event).length + encodeQuery(page).length + 2;
 
 /** Group hits that share their request fields and send each group after a delay. */
-export const batching = (signal: AbortSignal, transport: Transport) => {
+export const batching = (
+  signal: AbortSignal,
+  transport: Transport,
+  cleanAddress?: (address: string) => string
+) => {
   let batch: Batch | undefined;
   let count = 0;
   let cancel = idle;
@@ -122,6 +128,23 @@ export const batching = (signal: AbortSignal, transport: Transport) => {
     };
     transport.send(body === undefined ? hit : { ...hit, body });
   };
+  /** The visitor may have answered since the hit was described. */
+  const cleaned = (entry: Entry): Entry => {
+    const { dl, dr } = entry.page;
+    return cleanAddress
+      ? {
+          ...entry,
+          page: {
+            ...entry.page,
+            dl: dl && cleanAddress(dl),
+            dr: dr && cleanAddress(dr),
+          },
+          request: { ...entry.request, ...entry.consent?.() },
+        }
+      : entry;
+  };
+  const single = (entry: Entry) =>
+    send(encodeSingle(cleaned(entry), claim()), entry.container);
   const take = () => {
     cancel();
     const current = batch;
@@ -129,15 +152,12 @@ export const batching = (signal: AbortSignal, transport: Transport) => {
     return current;
   };
   const flush = () => {
-    const current = take();
-    const [first] = current?.entries ?? [];
-    if (current && first) {
-      send(
-        current.entries.length === 1
-          ? encodeSingle(first, claim())
-          : encodeBatch(current.entries, claim()),
-        first.container
-      );
+    const { entries } = take() ?? { entries: [] };
+    const [first] = entries;
+    if (entries.length > 1) {
+      send(encodeBatch(entries.map(cleaned), claim()), first?.container);
+    } else if (first) {
+      single(first);
     }
   };
   const fits = (key: string, size: number) =>
@@ -149,7 +169,7 @@ export const batching = (signal: AbortSignal, transport: Transport) => {
     add(entry: Entry, immediate: boolean) {
       if (immediate) {
         flush();
-        send(encodeSingle(entry, claim()), entry.container);
+        single(entry);
         return;
       }
       const key = withQuery(entry.url, encodeQuery(entry.request));
@@ -158,7 +178,7 @@ export const batching = (signal: AbortSignal, transport: Transport) => {
         flush();
       }
       if (size > byteLimit) {
-        send(encodeSingle(entry, claim()), entry.container);
+        single(entry);
         return;
       }
       if (!batch) {

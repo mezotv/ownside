@@ -22,6 +22,23 @@ await gtag.flush();
 
 `config` measures a page view unless you pass `send_page_view: false`. Send a Google Ads conversion with `send_to: "AW-123456789/label"` and a Floodlight activity with `send_to: "DC-1234567/group/activity+standard"`. `get` passes `client_id`, `session_id`, `session_number`, `gclid` or a config field to a callback. `dispose()` cancels waiting events and removes every listener, observer, timer, frame, hidden `_gl` field and shared visitor ID (`gaGlobal`). Links and form addresses that were decorated for another domain keep their `_gl` value.
 
+## Use the event handler
+
+Import `createOwnside` from `ownside` to manage events, consent and page views across vendors. See the [event handler guide](https://ownside.dev/docs/reference/events).
+
+```ts
+import { createOwnside, googleAnalytics } from "ownside";
+
+const ownside = createOwnside({
+  consent: { marketing: "pending", measurement: "pending" },
+  vendors: [googleAnalytics({ measurementId: "G-XXXXXXXXXX" })],
+});
+```
+
+This covers Google Analytics 4 only. Without marketing consent, page addresses are sent without click IDs. Do not also create this account with `createGtag()`, because its events would count twice. Ownside reports it if you do.
+
+Set `capture.webVitals` to `true` on the handler. Google Analytics 4 receives shared Web Vitals and timing summaries as named events.
+
 ## Existing snippets
 
 Keep the queue stub and remove the script loader. The installer drains `dataLayer`, answers later calls and defines `window.gtag` if the page has not.

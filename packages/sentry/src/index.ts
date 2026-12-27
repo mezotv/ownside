@@ -1,6 +1,7 @@
 import { isCallable } from "@ownside/core/callable";
 import { exposeGlobal, installOnce } from "@ownside/core/client";
 import { installations } from "@ownside/core/lifecycle";
+import type { observeVitals } from "@ownside/core/vitals";
 
 import { createApi } from "./api.js";
 import type { SentryApi } from "./api.js";
@@ -110,7 +111,7 @@ const applyPermissions = (
       };
 };
 
-const connect = (options: SentryOptions) => {
+const connect = (options: SentryOptions, measure?: typeof observeVitals) => {
   const permissions: Permissions = {
     personalData: options.personalData ?? true,
     recordReplay: options.recordReplay ?? true,
@@ -119,6 +120,9 @@ const connect = (options: SentryOptions) => {
     adapt: (init) => applyPermissions(init, permissions),
     allowed: options.consent ?? true,
     prepare(client) {
+      if (measure) {
+        client.hub.measureVitals = measure;
+      }
       if (!permissions.personalData) {
         withholdUser(client);
       }
@@ -146,8 +150,11 @@ const connect = (options: SentryOptions) => {
 };
 
 /** Start Sentry for this page without any global. */
-export const createSentryClient = (options: SentryOptions): SentryClient => {
-  const { handle, start } = connect(options);
+export const createSentry = (
+  options: SentryOptions,
+  measure?: typeof observeVitals
+): SentryClient => {
+  const { handle, start } = connect(options, measure);
   start();
   return handle;
 };

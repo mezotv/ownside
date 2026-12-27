@@ -298,7 +298,7 @@ const createClient = (options: UmamiOptions) => {
 export type UmamiClient = ReturnType<typeof createClient>;
 
 /** Start Umami without adding anything to the page's globals. */
-export const umamiAnalytics = ({
+export const createUmami = ({
   consent = true,
   ...options
 }: ClientOptions): UmamiClient => {
@@ -328,7 +328,7 @@ export const installUmami = (options: Partial<ClientOptions> = {}) => {
       throw new Error("Umami is already installed");
     }
     const { consent = true, ...settings } = options;
-    const client = umamiAnalytics({
+    const client = createUmami({
       websiteId: "",
       ...host.umamiConfig,
       ...settings,

@@ -16,6 +16,9 @@ export class RateLimiter {
   readonly #channel: Channel;
   readonly #blocked = new Map<string, number>();
   #limited = false;
+  #dirty = false;
+  #flushTimer: ReturnType<typeof setTimeout> | undefined;
+  #lastPersist = 0;
 
   constructor(channel: Channel) {
     this.#channel = channel;
@@ -63,13 +66,49 @@ export class RateLimiter {
     }
     this.#limited = limited;
     const { dropped, ...rest } = bucket;
-    this.#channel
-      .persistence()
-      .set(
-        stored.rateLimit,
-        dropped === undefined ? rest : { ...rest, dropped }
-      );
+    const next = dropped === undefined ? rest : { ...rest, dropped };
+    this.#channel.persistence().props[stored.rateLimit] = next;
+    this.#schedulePersist(bucket.last);
     return { limited, remaining: bucket.tokens };
+  }
+
+  #schedulePersist(now: number) {
+    if (now - this.#lastPersist >= 1000) {
+      this.#persist(now);
+      return;
+    }
+    this.#dirty = true;
+    this.#flushTimer ??= setTimeout(() => {
+      this.#flushTimer = undefined;
+      if (this.#dirty) {
+        this.#persist(Date.now());
+      }
+    }, 250);
+  }
+
+  #persist(now: number) {
+    this.#dirty = false;
+    this.#lastPersist = now;
+    this.#channel.persistence().save();
+  }
+
+  flush() {
+    if (this.#flushTimer !== undefined) {
+      clearTimeout(this.#flushTimer);
+      this.#flushTimer = undefined;
+    }
+    if (this.#dirty) {
+      this.#persist(Date.now());
+    }
+    this.#channel.persistence().flush();
+  }
+
+  dispose() {
+    if (this.#flushTimer !== undefined) {
+      clearTimeout(this.#flushTimer);
+      this.#flushTimer = undefined;
+    }
+    this.#dirty = false;
   }
 
   #describe(dropped: number) {

@@ -19,6 +19,7 @@ import type {
 } from "./replay-conditions.js";
 import { FlagTrigger } from "./replay-flag-trigger.js";
 import type { ReplaySettings } from "./replay-settings.js";
+import type { ReplayStart } from "./replay-start.js";
 import { isNumber } from "./values.js";
 
 /** One set of conditions for the whole project. */
@@ -105,6 +106,22 @@ export class ProjectTriggers implements Triggers {
     return (["url", "event", "flag"] as const)
       .filter((kind) => states[kind] === "trigger_pending")
       .map((kind) => pendingLabels[kind]);
+  }
+  onPending({ projectMatches }: ReplayStart) {
+    // With match-any rules, only the first surviving match can activate recording.
+    for (const { kind, rule } of projectMatches.values()) {
+      if (!this.pending) {
+        break;
+      }
+      if (kind === "event") {
+        this.onEvent(rule);
+      } else if (
+        this.#state("url") === "trigger_pending" &&
+        this.#settings.urlTriggers.includes(rule)
+      ) {
+        this.#activate("url");
+      }
+    }
   }
   onUrl(url: string) {
     if (

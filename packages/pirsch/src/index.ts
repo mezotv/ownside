@@ -174,7 +174,7 @@ const start = (
 };
 
 /** Start Pirsch without adding anything to the page's globals. */
-export const pirschAnalytics = (options: ClientOptions): PirschClient =>
+export const createPirsch = (options: ClientOptions): PirschClient =>
   start(options);
 
 const registry = createRegistry<Host, PirschClient>();

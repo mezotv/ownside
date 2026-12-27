@@ -2,14 +2,20 @@
 
 An experimental, independent implementation of the [Mixpanel JavaScript SDK](https://docs.mixpanel.com/docs/tracking-methods/sdks/javascript). It covers events, people, groups, batching, consent, autocapture, feature flags, experiments, heatmaps and session replay. Bundle the ESM package with your application. It loads no remote code: the recorder and the targeting rules, which Mixpanel downloads when they are needed, are part of the package.
 
+## Use the event handler
+
+Import `mixpanel` from `ownside` and add `mixpanel(options)` to the `vendors` array in [`createOwnside`](https://ownside.dev/docs/reference/events). Use the client options below and set consent on the handler. This integration starts with **measurement** consent. All five standard events keep their names. The handler forwards page views. Declared custom events are included.
+
+Set `capture.webVitals` to `true` on the handler. Mixpanel receives shared Web Vitals and timing summaries as named events.
+
 ## Typed client
 
 Create the client after the visitor grants permission, or pass `consent: false` and grant it later. Creating a client adds nothing to `window`.
 
 ```ts
-import { mixpanel } from "@ownside/mixpanel";
+import { createMixpanel } from "@ownside/mixpanel";
 
-const analytics = mixpanel({ token: "YOUR_PROJECT_TOKEN" });
+const analytics = createMixpanel({ token: "YOUR_PROJECT_TOKEN" });
 analytics.identify("user-1");
 analytics.register({ plan: "pro" });
 analytics.track("Order Completed", { revenue: 42.5 });
@@ -52,7 +58,7 @@ It takes over the queue in `window.mixpanel`, runs it in Mixpanel's order (alias
 Each of these is off by default.
 
 ```ts
-mixpanel({
+createMixpanel({
   token: "YOUR_PROJECT_TOKEN",
   autocapture: {
     allow_selectors: ["#shop a", "#shop button"],

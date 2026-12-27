@@ -3,9 +3,22 @@
   "tasks": {
     "//#lint": {
       "inputs": ["$TURBO_DEFAULT$", "!**/node_modules/**"],
-      "tags": ["ci"]
+      "tags": ["ci", "ci:cpus:4"]
     },
     "//#typecheck:root": {
+      "tags": ["ci"]
+    },
+    "//#docs:check": {
+      "outputs": [
+        "build/site/**",
+        "packages/ownside/AGENTS.md",
+        "packages/ownside/SKILL.md",
+        "packages/ownside/docs/**"
+      ],
+      "tags": ["ci"]
+    },
+    "//#pack:check": {
+      "dependsOn": ["ownside#build", "//#docs:check"],
       "tags": ["ci"]
     },
     "build": {

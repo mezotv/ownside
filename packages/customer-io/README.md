@@ -2,6 +2,12 @@
 
 An experimental, independent implementation of the [Customer.io JavaScript source](https://docs.customer.io/integrations/data-in/connections/javascript/js-source/). Bundle the ESM package with your application. The client downloads the account settings from `https://cdp.customer.io` as JSON, posts events to `https://cdp.customer.io/v1` and loads no remote code into your page. In-app messages, the inbox and web push are included.
 
+## Use the event handler
+
+Import `customerIo` from `ownside` and add `customerIo(options)` to the `vendors` array in [`createOwnside`](https://ownside.dev/docs/reference/events). Use the client options below and set consent on the handler. This integration starts with **marketing** consent. All five standard events keep their names. The handler forwards page views. For custom events, include `shareWith: ["customer-io"]` in the declaration.
+
+Review connected destinations before you start the client. Ownside disables the initial automatic page view.
+
 ## Typed client
 
 ```ts

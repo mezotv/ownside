@@ -96,7 +96,7 @@ const startBlocks = (
 };
 
 /** Track visitors and show the forms of a Klaviyo account. */
-export const klaviyo = (options: KlaviyoOptions) => {
+export const createKlaviyo = (options: KlaviyoOptions) => {
   checkCompany(options.companyId);
   const tracker = new Tracker(options);
   const access = new Access();

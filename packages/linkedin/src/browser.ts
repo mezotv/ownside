@@ -97,6 +97,31 @@ export const image = (
   pixel.src = url;
 };
 
+/** Like an image, but the request survives a page that closes at once. */
+export const lasting = async (
+  browser: LinkedInWindow,
+  url: string,
+  signal: AbortSignal,
+  notify?: TrackOptions["commandCallback"]
+) => {
+  if (inApp(browser).pixel || !("keepalive" in Request.prototype)) {
+    image(browser, url, signal, notify);
+    return;
+  }
+  let delivered = true;
+  try {
+    await fetch(url, {
+      credentials: "include",
+      keepalive: true,
+      mode: "no-cors",
+      signal,
+    });
+  } catch {
+    delivered = false;
+  }
+  notify?.(delivered);
+};
+
 export const currentUrl = (browser: LinkedInWindow) =>
   browser.self !== browser.top && browser.document.referrer
     ? browser.document.referrer

@@ -2,14 +2,20 @@
 
 An experimental, independent implementation of the [AdRoll Pixel](https://help.adroll.com/) (version 2). Bundle the ESM package with your application. It loads no remote code and sends its requests to `d.adroll.com`.
 
+## Use the event handler
+
+Import `adroll` from `ownside` and add `adroll(options)` to the `vendors` array in [`createOwnside`](https://ownside.dev/docs/reference/events). Use the client options below and set consent on the handler. This integration starts with **marketing** consent.
+
+`add_to_cart` becomes `addToCart`. The handler forwards page views. For custom events, include `shareWith: ["adroll"]` in the declaration.
+
 ## Typed client
 
 Create the client after the visitor grants permission.
 
 ```ts
-import { adroll } from "@ownside/adroll";
+import { createAdroll } from "@ownside/adroll";
 
-const client = adroll({
+const client = createAdroll({
   advertiserId: "ABCDEFGHIJ1234567890KL",
   pixelId: "MNOPQRSTUV1234567890WX",
   cookieMatch: ["g", "index"],

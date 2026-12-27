@@ -88,7 +88,7 @@ export interface MarketoOptions extends MunchkinOptions {
   consent?: boolean;
 }
 
-export const marketoMunchkin = (options: MarketoOptions) => {
+export const createMarketoMunchkin = (options: MarketoOptions) => {
   const { consent = true, munchkinId, ...settings } = options;
   if (!munchkinId.trim()) {
     throw new TypeError("Expected a Munchkin account ID");

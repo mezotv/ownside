@@ -17,7 +17,7 @@ export type { GetWorkOSUser, WorkOSUser } from "./identity/workos.js";
 export type { DatabuddyOptions, DisabledReason, EventHook } from "./options.js";
 export type { CleanUrl } from "./page-ids.js";
 export type { IdentifyOptions } from "./profiles.js";
-export type { ReplayOptions } from "./recorder/index.js";
+export type { ReplayOptions, ReplayPlugin } from "./recorder/index.js";
 
 export interface TrackingIds {
   anonId: string | null;
@@ -219,9 +219,7 @@ const createClient = (options: DatabuddyOptions, renew: () => void) => {
 export type DatabuddyClient = ReturnType<typeof createClient>;
 
 /** Create a Databuddy client. It tracks pages while consent is granted. */
-export const databuddyAnalytics = (
-  options: DatabuddyOptions
-): DatabuddyClient => {
+export const createDatabuddy = (options: DatabuddyOptions): DatabuddyClient => {
   const { disabled = false } = options;
   return createClient(options, () => {
     options.disabled = disabled;
@@ -336,7 +334,7 @@ export const installDatabuddy = (
       exposeGlobal(host, "databuddyOptIn", client.optIn),
       exposeGlobal(host, "databuddyOptOut", client.optOut),
     ];
-    if (settings.replay) {
+    if (isCallable(settings.replay)) {
       const undo = exposeGlobal(host, "databuddyReplay", {
         features,
         options: settings,

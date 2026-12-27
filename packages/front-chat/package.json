@@ -1,6 +1,6 @@
 {
   "name": "@ownside/front-chat",
-  "version": "0.0.1",
+  "version": "0.2.0",
   "description": "Local TypeScript implementation of Front Chat",
   "homepage": "https://ownside.dev",
   "license": "MIT",

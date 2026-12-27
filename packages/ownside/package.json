@@ -1,7 +1,7 @@
 {
   "name": "ownside",
-  "version": "0.0.1",
-  "description": "Ownside browser integrations for analytics, advertising, chat and marketing",
+  "version": "0.2.0",
+  "description": "One typed event handler and browser integrations for analytics, advertising, chat and marketing",
   "homepage": "https://ownside.dev",
   "license": "MIT",
   "repository": {
@@ -23,6 +23,302 @@
     ".": {
       "types": "./dist/index.d.ts",
       "import": "./dist/index.js"
+    },
+    "./activecampaign": {
+      "types": "./dist/activecampaign.d.ts",
+      "import": "./dist/activecampaign.js"
+    },
+    "./ada": {
+      "types": "./dist/ada.d.ts",
+      "import": "./dist/ada.js"
+    },
+    "./adobe-analytics": {
+      "types": "./dist/adobe-analytics.d.ts",
+      "import": "./dist/adobe-analytics.js"
+    },
+    "./adobe-target": {
+      "types": "./dist/adobe-target.d.ts",
+      "import": "./dist/adobe-target.js"
+    },
+    "./adroll": {
+      "types": "./dist/adroll.d.ts",
+      "import": "./dist/adroll.js"
+    },
+    "./ahrefs": {
+      "types": "./dist/ahrefs.d.ts",
+      "import": "./dist/ahrefs.js"
+    },
+    "./amazon-ads": {
+      "types": "./dist/amazon-ads.d.ts",
+      "import": "./dist/amazon-ads.js"
+    },
+    "./amplitude": {
+      "types": "./dist/amplitude.d.ts",
+      "import": "./dist/amplitude.js"
+    },
+    "./appcues": {
+      "types": "./dist/appcues.d.ts",
+      "import": "./dist/appcues.js"
+    },
+    "./attentive": {
+      "types": "./dist/attentive.d.ts",
+      "import": "./dist/attentive.js"
+    },
+    "./clarity": {
+      "types": "./dist/clarity.d.ts",
+      "import": "./dist/clarity.js"
+    },
+    "./clay": {
+      "types": "./dist/clay.d.ts",
+      "import": "./dist/clay.js"
+    },
+    "./clearbit": {
+      "types": "./dist/clearbit.d.ts",
+      "import": "./dist/clearbit.js"
+    },
+    "./cloudflare-web-analytics": {
+      "types": "./dist/cloudflare-web-analytics.d.ts",
+      "import": "./dist/cloudflare-web-analytics.js"
+    },
+    "./cloudflare-zaraz": {
+      "types": "./dist/cloudflare-zaraz.d.ts",
+      "import": "./dist/cloudflare-zaraz.js"
+    },
+    "./crisp": {
+      "types": "./dist/crisp.d.ts",
+      "import": "./dist/crisp.js"
+    },
+    "./customer-io": {
+      "types": "./dist/customer-io.d.ts",
+      "import": "./dist/customer-io.js"
+    },
+    "./customer-io/worker": {
+      "types": "./dist/customer-io/worker.d.ts",
+      "import": "./dist/customer-io/worker.js"
+    },
+    "./databuddy": {
+      "types": "./dist/databuddy.d.ts",
+      "import": "./dist/databuddy.js"
+    },
+    "./databuddy/replay": {
+      "types": "./dist/databuddy/replay.d.ts",
+      "import": "./dist/databuddy/replay.js"
+    },
+    "./default-com": {
+      "types": "./dist/default-com.d.ts",
+      "import": "./dist/default-com.js"
+    },
+    "./dynamic-yield": {
+      "types": "./dist/dynamic-yield.d.ts",
+      "import": "./dist/dynamic-yield.js"
+    },
+    "./eloqua": {
+      "types": "./dist/eloqua.d.ts",
+      "import": "./dist/eloqua.js"
+    },
+    "./fathom": {
+      "types": "./dist/fathom.d.ts",
+      "import": "./dist/fathom.js"
+    },
+    "./front-chat": {
+      "types": "./dist/front-chat.d.ts",
+      "import": "./dist/front-chat.js"
+    },
+    "./fullstory": {
+      "types": "./dist/fullstory.d.ts",
+      "import": "./dist/fullstory.js"
+    },
+    "./gainsight-px": {
+      "types": "./dist/gainsight-px.d.ts",
+      "import": "./dist/gainsight-px.js"
+    },
+    "./google-tag-manager": {
+      "types": "./dist/google-tag-manager.d.ts",
+      "import": "./dist/google-tag-manager.js"
+    },
+    "./gorgias": {
+      "types": "./dist/gorgias.d.ts",
+      "import": "./dist/gorgias.js"
+    },
+    "./gtag": {
+      "types": "./dist/gtag.d.ts",
+      "import": "./dist/gtag.js"
+    },
+    "./heap": {
+      "types": "./dist/heap.d.ts",
+      "import": "./dist/heap.js"
+    },
+    "./hightouch": {
+      "types": "./dist/hightouch.d.ts",
+      "import": "./dist/hightouch.js"
+    },
+    "./hotjar": {
+      "types": "./dist/hotjar.d.ts",
+      "import": "./dist/hotjar.js"
+    },
+    "./hubspot": {
+      "types": "./dist/hubspot.d.ts",
+      "import": "./dist/hubspot.js"
+    },
+    "./insider": {
+      "types": "./dist/insider.d.ts",
+      "import": "./dist/insider.js"
+    },
+    "./intercom": {
+      "types": "./dist/intercom.d.ts",
+      "import": "./dist/intercom.js"
+    },
+    "./klaviyo": {
+      "types": "./dist/klaviyo.d.ts",
+      "import": "./dist/klaviyo.js"
+    },
+    "./linkedin": {
+      "types": "./dist/linkedin.d.ts",
+      "import": "./dist/linkedin.js"
+    },
+    "./liveintent": {
+      "types": "./dist/liveintent.d.ts",
+      "import": "./dist/liveintent.js"
+    },
+    "./logrocket": {
+      "types": "./dist/logrocket.d.ts",
+      "import": "./dist/logrocket.js"
+    },
+    "./lucky-orange": {
+      "types": "./dist/lucky-orange.d.ts",
+      "import": "./dist/lucky-orange.js"
+    },
+    "./marketo": {
+      "types": "./dist/marketo.d.ts",
+      "import": "./dist/marketo.js"
+    },
+    "./matomo": {
+      "types": "./dist/matomo.d.ts",
+      "import": "./dist/matomo.js"
+    },
+    "./meta": {
+      "types": "./dist/meta.d.ts",
+      "import": "./dist/meta.js"
+    },
+    "./microsoft-uet": {
+      "types": "./dist/microsoft-uet.d.ts",
+      "import": "./dist/microsoft-uet.js"
+    },
+    "./mixpanel": {
+      "types": "./dist/mixpanel.d.ts",
+      "import": "./dist/mixpanel.js"
+    },
+    "./one-dollar-stats": {
+      "types": "./dist/one-dollar-stats.d.ts",
+      "import": "./dist/one-dollar-stats.js"
+    },
+    "./openai": {
+      "types": "./dist/openai.d.ts",
+      "import": "./dist/openai.js"
+    },
+    "./optimizely": {
+      "types": "./dist/optimizely.d.ts",
+      "import": "./dist/optimizely.js"
+    },
+    "./pardot": {
+      "types": "./dist/pardot.d.ts",
+      "import": "./dist/pardot.js"
+    },
+    "./pendo": {
+      "types": "./dist/pendo.d.ts",
+      "import": "./dist/pendo.js"
+    },
+    "./pinterest": {
+      "types": "./dist/pinterest.d.ts",
+      "import": "./dist/pinterest.js"
+    },
+    "./pirsch": {
+      "types": "./dist/pirsch.d.ts",
+      "import": "./dist/pirsch.js"
+    },
+    "./plausible": {
+      "types": "./dist/plausible.d.ts",
+      "import": "./dist/plausible.js"
+    },
+    "./posthog": {
+      "types": "./dist/posthog.d.ts",
+      "import": "./dist/posthog.js"
+    },
+    "./promptwatch": {
+      "types": "./dist/promptwatch.d.ts",
+      "import": "./dist/promptwatch.js"
+    },
+    "./rb2b": {
+      "types": "./dist/rb2b.d.ts",
+      "import": "./dist/rb2b.js"
+    },
+    "./reddit": {
+      "types": "./dist/reddit.d.ts",
+      "import": "./dist/reddit.js"
+    },
+    "./revnu": {
+      "types": "./dist/revnu.d.ts",
+      "import": "./dist/revnu.js"
+    },
+    "./rudderstack": {
+      "types": "./dist/rudderstack.d.ts",
+      "import": "./dist/rudderstack.js"
+    },
+    "./rybbit": {
+      "types": "./dist/rybbit.d.ts",
+      "import": "./dist/rybbit.js"
+    },
+    "./segment": {
+      "types": "./dist/segment.d.ts",
+      "import": "./dist/segment.js"
+    },
+    "./sentry": {
+      "types": "./dist/sentry.d.ts",
+      "import": "./dist/sentry.js"
+    },
+    "./snapchat": {
+      "types": "./dist/snapchat.d.ts",
+      "import": "./dist/snapchat.js"
+    },
+    "./statable": {
+      "types": "./dist/statable.d.ts",
+      "import": "./dist/statable.js"
+    },
+    "./the-trade-desk": {
+      "types": "./dist/the-trade-desk.d.ts",
+      "import": "./dist/the-trade-desk.js"
+    },
+    "./tiktok": {
+      "types": "./dist/tiktok.d.ts",
+      "import": "./dist/tiktok.js"
+    },
+    "./umami": {
+      "types": "./dist/umami.d.ts",
+      "import": "./dist/umami.js"
+    },
+    "./vector": {
+      "types": "./dist/vector.d.ts",
+      "import": "./dist/vector.js"
+    },
+    "./vercel-analytics": {
+      "types": "./dist/vercel-analytics.d.ts",
+      "import": "./dist/vercel-analytics.js"
+    },
+    "./vercel-speed-insights": {
+      "types": "./dist/vercel-speed-insights.d.ts",
+      "import": "./dist/vercel-speed-insights.js"
+    },
+    "./wisepops": {
+      "types": "./dist/wisepops.d.ts",
+      "import": "./dist/wisepops.js"
+    },
+    "./x": {
+      "types": "./dist/x.d.ts",
+      "import": "./dist/x.js"
+    },
+    "./zendesk": {
+      "types": "./dist/zendesk.d.ts",
+      "import": "./dist/zendesk.js"
     }
   },
   "publishConfig": {
@@ -55,6 +351,7 @@
     "@ownside/default-com": "workspace:^",
     "@ownside/dynamic-yield": "workspace:^",
     "@ownside/eloqua": "workspace:^",
+    "@ownside/events": "workspace:^",
     "@ownside/fathom": "workspace:^",
     "@ownside/front-chat": "workspace:^",
     "@ownside/fullstory": "workspace:^",

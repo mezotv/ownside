@@ -103,7 +103,7 @@ const manager = (options: TradeDeskOptions, exposeUid: boolean) => {
 };
 
 /** Create a Universal Pixel client without adding anything to `window`. */
-export const tradeDeskPixel = ({
+export const createTheTradeDesk = ({
   consent: granted = true,
   dynamicParams = {},
   ...account

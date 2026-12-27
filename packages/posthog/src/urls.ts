@@ -46,6 +46,8 @@ const decode = (text: string) => {
 export interface PrivacyOptions {
   custom_personal_data_properties?: readonly string[];
   mask_personal_data_properties?: boolean;
+  /** Internal. Shortens every address before it is stored or sent. */
+  clean_address?: ((url: string) => string) | undefined;
 }
 const hiddenNames = (options: PrivacyOptions) =>
   options.mask_personal_data_properties
@@ -56,7 +58,8 @@ const hiddenNames = (options: PrivacyOptions) =>
     : [];
 
 /** Hide the values of advertising and custom parameters, and leave the rest of the URL alone. */
-export const maskUrl = (url: string, options: PrivacyOptions) => {
+export const maskUrl = (address: string, options: PrivacyOptions) => {
+  const url = options.clean_address?.(address) ?? address;
   const names = hiddenNames(options);
   const start = url.indexOf("?");
   const hash = url.indexOf("#");
@@ -145,6 +148,9 @@ export interface FirstTouch {
   /** Landing page */
   u?: string;
 }
+export const maskReferrer = (options: PrivacyOptions) =>
+  options.clean_address?.(document.referrer) ?? document.referrer;
+
 export const firstTouch = (
   options: PrivacyOptions & { disable_capture_url_hashes?: boolean }
 ): FirstTouch => {
@@ -152,7 +158,7 @@ export const firstTouch = (
     ? withoutHash(location.href)
     : location.href;
   return {
-    r: (document.referrer || direct).slice(0, 1000),
+    r: (maskReferrer(options) || direct).slice(0, 1000),
     u: maskUrl(page.slice(0, 1000), options),
   };
 };

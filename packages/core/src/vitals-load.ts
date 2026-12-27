@@ -1,48 +1,15 @@
 import { restoredVisit } from "./vitals-context.js";
 import type { Context, Tracker } from "./vitals-context.js";
-import {
-  activationStart,
-  loadStateAt,
-  navigationEntry,
-} from "./vitals-entries.js";
-import type { TtfbAttribution, Visit } from "./vitals-metrics.js";
+import { activationStart, navigationEntry } from "./vitals-entries.js";
+import type { Visit } from "./vitals-metrics.js";
 
 export const trackFcp = (
   context: Context,
   enabled: boolean,
   onPaint: () => void
 ): Tracker => {
-  const { schedule, visibility } = context;
-  const gauge = context.gauge("FCP", (value, entries, visit) => {
-    if (visit.entry) {
-      return {
-        firstByteToFCP: value,
-        loadState: "complete",
-        navigationEntry: visit.entry,
-        timeToFirstByte: 0,
-      };
-    }
-    const [entry] = entries;
-    const navigation = entry && navigationEntry();
-    if (!navigation) {
-      return {
-        firstByteToFCP: value,
-        loadState: loadStateAt(visit.navigationStartTime),
-        timeToFirstByte: 0,
-      };
-    }
-    const firstByte = Math.max(
-      0,
-      navigation.responseStart - (navigation.activationStart ?? 0)
-    );
-    return {
-      fcpEntry: entry,
-      firstByteToFCP: value - firstByte,
-      loadState: loadStateAt(entry.startTime),
-      navigationEntry: navigation,
-      timeToFirstByte: firstByte,
-    };
-  });
+  const { attribution, schedule, visibility } = context;
+  const gauge = context.gauge("FCP", attribution?.fcp);
   const report = () => {
     if (enabled) {
       gauge.report(true);
@@ -78,43 +45,11 @@ export const trackFcp = (
 };
 
 export const trackTtfb = (context: Context): Tracker => {
-  const { schedule, signal } = context;
+  const { attribution, schedule, signal } = context;
   let ready = false;
   // Soft navigations that came before the document itself could be measured.
   const early: Visit[] = [];
-  const gauge = context.gauge(
-    "TTFB",
-    (value, [entry], visit): TtfbAttribution => {
-      const phases = {
-        cacheDuration: 0,
-        connectionDuration: 0,
-        dnsDuration: 0,
-        requestDuration: 0,
-        waitingDuration: 0,
-      };
-      if (!entry || visit.entry || entry.entryType !== "navigation") {
-        return entry ? { ...phases, navigationEntry: entry } : phases;
-      }
-      const navigation = navigationEntry();
-      if (!navigation) {
-        return phases;
-      }
-      const start = navigation.activationStart ?? 0;
-      const since = (time: number) => Math.max(time - start, 0);
-      const waiting = since(navigation.workerStart || navigation.fetchStart);
-      const lookup = since(navigation.domainLookupStart);
-      const connect = since(navigation.connectStart);
-      const connected = since(navigation.connectEnd);
-      return {
-        cacheDuration: lookup - waiting,
-        connectionDuration: connected - connect,
-        dnsDuration: connect - lookup,
-        navigationEntry: navigation,
-        requestDuration: value - connected,
-        waitingDuration: waiting,
-      };
-    }
-  );
+  const gauge = context.gauge("TTFB", attribution?.ttfb);
   const begin = (visit: Visit) => {
     gauge.begin(visit);
     gauge.set(0, visit.entry && [visit.entry]);

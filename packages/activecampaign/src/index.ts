@@ -28,7 +28,9 @@ export interface ActiveCampaignOptions extends TrackerOptions {
 }
 
 /** Track visits, and show the chat and content changes set up in the account. */
-export const activeCampaignTracking = (options: ActiveCampaignOptions) => {
+export const createActiveCampaignTracking = (
+  options: ActiveCampaignOptions
+) => {
   const account = String(options.accountId).trim();
   if (!/^\d+$/u.test(account)) {
     throw new TypeError("Expected a numeric ActiveCampaign account ID");

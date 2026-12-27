@@ -1,6 +1,7 @@
 import { consentGate } from "@ownside/core/client";
 import { writeStorage } from "@ownside/core/storage";
 import { textOf } from "@ownside/core/values";
+import type { observeVitals } from "@ownside/core/vitals";
 
 import { createApi } from "./api.js";
 import type { LuckyOrangeApi } from "./api.js";
@@ -18,6 +19,8 @@ import { startTag } from "./tag.js";
 import type { Tag } from "./tag.js";
 
 export interface LuckyOrangeOptions extends IntegrationOptions {
+  /** Share the page's existing vitals observer when supplied. */
+  measureVitals?: typeof observeVitals | undefined;
   /** Defaults to true. Pass false until the visitor agrees to recording. */
   consent?: boolean;
   hosts?: Partial<LuckyOrangeHosts>;
@@ -39,6 +42,7 @@ type Task = (tag: Tag) => void;
 
 export const createClient = ({
   hosts: ownHosts,
+  measureVitals,
   hubspotForms,
   hubspotOrigins,
   realtimeSecret,
@@ -93,6 +97,7 @@ export const createClient = ({
     const started = startTag(signal, createSettings(siteId, settings), {
       hosts,
       hubspot,
+      measureVitals,
       realtimeSecret,
       typingPreview,
     });

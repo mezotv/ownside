@@ -7,7 +7,7 @@ import { drainStub } from "./queue-stub.js";
 import type { Stub } from "./queue-stub.js";
 import { SentryIntegration } from "./sentry-integration.js";
 
-export { PostHog } from "./client.js";
+export type { PostHog } from "./client.js";
 export type {
   OptInOptions,
   PublicMessages,
@@ -56,7 +56,7 @@ export const createPostHog = ({
   if (!token?.trim()) {
     throw new TypeError("Expected a project token");
   }
-  const client = new PostHog({ consent });
+  const client = new PostHog({ consent, route: "createPostHog()" });
   client.init(token, options);
   return client;
 };
@@ -86,7 +86,7 @@ export const installPostHog = ({
     if (previous && !isStub(previous)) {
       throw new Error("PostHog is already installed");
     }
-    const client = new PostHog({ consent });
+    const client = new PostHog({ consent, route: "installPostHog()" });
     const main: PostHogGlobal = Object.assign(client, {
       SentryIntegration,
       __SV: 1,

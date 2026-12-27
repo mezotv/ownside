@@ -1,3 +1,4 @@
+import { originOnly } from "@ownside/core/transport";
 import { fieldsOf, isText, listOf, parseFields } from "@ownside/core/values";
 import type { Fields } from "@ownside/core/values";
 
@@ -36,6 +37,7 @@ const request = async (url: string) => {
       credentials: "include",
       keepalive: true,
       mode: "no-cors",
+      referrerPolicy: originOnly,
     });
     return true;
   } catch {

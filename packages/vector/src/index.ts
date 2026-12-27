@@ -28,7 +28,7 @@ export interface PixelOptions extends VectorOptions {
 }
 
 /** Load one Vector pixel without adding anything to `window`. */
-export const vectorPixel = ({ pixelId, ...options }: PixelOptions) => {
+export const createVector = ({ pixelId, ...options }: PixelOptions) => {
   if (!pixelId?.trim()) {
     throw new TypeError("Expected a pixel ID");
   }

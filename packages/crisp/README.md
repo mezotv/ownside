@@ -4,14 +4,18 @@ An experimental, independent implementation of the [Crisp website chat](https://
 
 **Read this first.** Crisp's own script signs session, message and upload requests with a key that is embedded in its code. This package does not copy that key. Without the `platform` option, requests are sent unsigned. **If Crisp refuses unsigned requests, visitors see a chat that cannot deliver their messages.** No live account was tested, so it is not known whether it does. Send and receive a message with your own website before you release this.
 
+## Use the event handler
+
+Import `crisp` from `ownside` and add `crisp(options)` to the `vendors` array in [`createOwnside`](https://ownside.dev/docs/reference/events). Use the client options below and set consent on the handler. This integration starts with **marketing** consent. All five standard events keep their names. For custom events, include `shareWith: ["crisp"]` in the declaration.
+
 ## Typed client
 
 Create the client in a browser after the visitor agrees.
 
 ```ts
-import { crispChat } from "@ownside/crisp";
+import { createCrisp } from "@ownside/crisp";
 
-const chat = crispChat({ websiteId: "11111111-2222-4333-8444-555555555555" });
+const chat = createCrisp({ websiteId: "11111111-2222-4333-8444-555555555555" });
 chat.identify({ email: "ada@example.com", nickname: "Ada" });
 chat.setData({ plan: "pro" });
 chat.track("signup", { source: "pricing" });
@@ -61,7 +65,7 @@ It supports the `do`, `is`, `get`, `set`, `on`, `off`, `config` and `help` comma
 ## Optional features
 
 ```ts
-const chat = crispChat({
+const chat = createCrisp({
   websiteId: "11111111-2222-4333-8444-555555555555",
   iceServers: [
     { urls: "turn:turn.example.com", username: "u", credential: "c" },

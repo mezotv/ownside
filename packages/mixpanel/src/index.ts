@@ -47,7 +47,7 @@ export interface MixpanelClientOptions extends MixpanelOptions {
 }
 
 /** Create a Mixpanel client without adding anything to `window`. */
-export const mixpanel = ({
+export const createMixpanel = ({
   consent = true,
   name,
   token,
@@ -112,4 +112,4 @@ export const mixpanel = ({
   }
   return handle;
 };
-export type MixpanelClient = ReturnType<typeof mixpanel>;
+export type MixpanelClient = ReturnType<typeof createMixpanel>;

@@ -221,10 +221,7 @@ const connect = (options: FathomOptions) => {
 };
 
 /** Start Fathom without adding anything to the page's globals. */
-export const fathomAnalytics = ({
-  consent = true,
-  ...options
-}: ClientOptions) => {
+export const createFathom = ({ consent = true, ...options }: ClientOptions) => {
   if (!options.site?.trim()) {
     throw new TypeError("Expected a site ID");
   }
@@ -233,7 +230,7 @@ export const fathomAnalytics = ({
   return handle;
 };
 
-export type FathomClient = ReturnType<typeof fathomAnalytics>;
+export type FathomClient = ReturnType<typeof createFathom>;
 
 interface Host extends Window {
   fathom?: FathomClient;
@@ -244,7 +241,7 @@ const installations = createRegistry<Host, FathomClient>();
 export const installFathom = (options: ClientOptions) => {
   const host: Host = window;
   return installOnce(installations, host, () => {
-    const client = fathomAnalytics({ ...options, consent: false });
+    const client = createFathom({ ...options, consent: false });
     const restore = exposeGlobal(host, "fathom", client);
     const cleanup = client.dispose;
     client.dispose = () => {

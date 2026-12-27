@@ -480,7 +480,7 @@ class Client {
   }
 }
 
-export const redditPixel = (options: RedditPixelOptions) => {
+export const createRedditPixel = (options: RedditPixelOptions) => {
   const id = options.pixelId.trim();
   if (!id) {
     throw new TypeError("Missing Reddit pixel ID");

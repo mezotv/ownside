@@ -4,7 +4,7 @@ import { randomId } from "@ownside/core/crypto";
 import { isLocalPage } from "@ownside/core/page";
 import { readStorage, writeStorage } from "@ownside/core/storage";
 import type { Fields, Value } from "@ownside/core/values";
-import { observeVitals } from "@ownside/core/vitals";
+import { observeBasicVitals } from "@ownside/core/vitals";
 
 import { isSkippedPage, maskPath, withoutQuery } from "./addresses.js";
 import type { Choices } from "./choices.js";
@@ -38,7 +38,6 @@ import { hasOptedOut, signalsPrivacy } from "./permission.js";
 import { createPixel } from "./pixel.js";
 import { createProfiles } from "./profiles.js";
 import type { IdentifyOptions } from "./profiles.js";
-import { createReplay } from "./recorder/index.js";
 import type { Replay } from "./recorder/index.js";
 import { createRequests } from "./requests.js";
 import type { RequestSettings } from "./requests.js";
@@ -661,7 +660,7 @@ export const createTracker = (signal: AbortSignal, options: TrackerOptions) => {
         (vital, address) => send("web_vital", vital, address),
         maskedPath,
         onRoute,
-        observeVitals
+        options.measureVitals ?? observeBasicVitals
       );
     }
     if (options.trackNetwork) {
@@ -711,8 +710,8 @@ export const createTracker = (signal: AbortSignal, options: TrackerOptions) => {
     visitor.load();
   }
   observePerformance();
-  if (options.replay && !isLocal) {
-    replay = createReplay(signal, {
+  if (isCallable(options.replay) && !isLocal) {
+    replay = options.replay(signal, {
       apiUrl,
       ids: profiles.ids,
       isAllowed: visitor.isAllowed,
@@ -721,6 +720,10 @@ export const createTracker = (signal: AbortSignal, options: TrackerOptions) => {
       options,
       refresh: visitor.refresh,
     });
+  } else if (options.replay && !isCallable(options.replay)) {
+    warn(
+      "Pass replay() from @ownside/databuddy/replay instead of a boolean or object."
+    );
   }
   if (options.trackErrors) {
     observeErrors(signal, reportError);

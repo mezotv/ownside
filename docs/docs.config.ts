@@ -10,6 +10,7 @@ export default defineDocsConfig({
     {
       pages: [
         "index",
+        "reference/events",
         "guides/quickstart",
         "guides/consent",
         "guides/migration",

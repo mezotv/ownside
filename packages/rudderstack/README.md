@@ -2,6 +2,10 @@
 
 An experimental, independent implementation of the [RudderStack JavaScript SDK](https://www.rudderstack.com/docs/sources/event-streams/sdks/rudderstack-javascript-sdk/) v3. Bundle the ESM package with your application. The client downloads the source configuration from `https://api.rudderstack.com` as JSON, posts events to your data plane and loads no remote code.
 
+## Use the event handler
+
+Import `rudderstack` from `ownside` and add `rudderstack(options)` to the `vendors` array in [`createOwnside`](https://ownside.dev/docs/reference/events). Use the client options below and set consent on the handler. This integration starts with **marketing** consent. All five standard events keep their names. The handler forwards page views. For custom events, include `shareWith: ["rudderstack"]` in the declaration.
+
 ## Typed client
 
 ```ts

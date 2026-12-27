@@ -2,14 +2,20 @@
 
 An experimental, independent implementation of The Trade Desk's [Universal Pixel](https://open.thetradedesk.com/provider/docsApp/GuidesProvider/data/doc/TrackingTagsUniversalPixel) with its UID2 and EUID client. Bundle the ESM package with your application. No script runs in your page except this package. Cookie matching opens The Trade Desk's own page in a hidden, sandboxed frame.
 
+## Use the event handler
+
+Import `theTradeDesk` from `ownside` and add `theTradeDesk(options)` to the `vendors` array in [`createOwnside`](https://ownside.dev/docs/reference/events). Use the client options below and set consent on the handler. This integration starts with **marketing** consent.
+
+`add_to_cart` becomes `addtocart`. `begin_checkout` becomes `begincheckout`. `generate_lead` becomes `lead`. `sign_up` becomes `signup`. The handler forwards page views. For custom events, include `shareWith: ["the-trade-desk"]` in the declaration.
+
 ## Typed client
 
 Create the client after the visitor grants permission.
 
 ```ts
-import { tradeDeskPixel } from "@ownside/the-trade-desk";
+import { createTheTradeDesk } from "@ownside/the-trade-desk";
 
-const pixel = tradeDeskPixel({
+const pixel = createTheTradeDesk({
   advertiserId: "your-advertiser-id",
   pixelIds: ["your-pixel-id"],
 });
@@ -45,7 +51,7 @@ The installer runs the `ttdConversionEventsLayer` queue and handles later entrie
 ## UID2 and EUID
 
 ```ts
-const pixel = tradeDeskPixel({
+const pixel = createTheTradeDesk({
   advertiserId: "your-advertiser-id",
   pixelIds: ["your-pixel-id"],
   uidConfig: {

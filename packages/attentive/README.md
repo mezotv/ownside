@@ -2,14 +2,20 @@
 
 An experimental, independent implementation of the [Attentive tag](https://docs.attentive.com/). It reports shop events, subscribes phone numbers at checkout, and chooses and places sign-up creatives. Bundle the ESM package with your application. It runs none of Attentive's scripts in your page.
 
+## Use the event handler
+
+Import `attentive` from `ownside` and add `attentive(options)` to the `vendors` array in [`createOwnside`](https://ownside.dev/docs/reference/events). Use the client options below and set consent on the handler. This integration starts with **marketing** consent.
+
+`add_to_cart` becomes `addtocart`. `begin_checkout` becomes `checkout`. `purchase` keeps its name. Other standard events are skipped. The handler forwards page views. Custom events are skipped.
+
 ## Typed client
 
 Create the client in a browser after the visitor agrees. The site slug is the part before `/dtag.js` in your tag address, `https://cdn.attn.tv/<slug>/dtag.js`.
 
 ```ts
-import { attentive } from "@ownside/attentive";
+import { createAttentive } from "@ownside/attentive";
 
-const client = attentive({
+const client = createAttentive({
   siteSlug: "example",
   settings: { ceid: "AbC" },
 });
@@ -56,7 +62,7 @@ Unless `products` is `false`, the client looks twice a second for products that 
 Attentive's script holds tables with the selectors and choices of its merchants. They are not copied. Set what your site needs:
 
 ```ts
-attentive({
+createAttentive({
   siteSlug: "example",
   products: {
     fields: { price: [{ selector: "#price" }], sku: [{ path: "item.id" }] },
@@ -80,7 +86,7 @@ A creative is a pop-up or button that asks for a phone number or an email addres
 Attentive keeps display rules and callbacks per account as code. The client never downloads that code. Pass the ones you use, by their original names:
 
 ```ts
-attentive({
+createAttentive({
   siteSlug: "example",
   creatives: { frame: true },
   rules: {

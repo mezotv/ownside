@@ -1,6 +1,6 @@
 import { randomId } from "@ownside/core/crypto";
 import type { Fields } from "@ownside/core/values";
-import type { Metric, observeVitals } from "@ownside/core/vitals";
+import type { BasicMetric, observeBasicVitals } from "@ownside/core/vitals";
 
 const frameWindow = 2000;
 /** These describe a period, so every page of a single page app has its own value. */
@@ -39,7 +39,7 @@ export const trackVitals = (
   send: (vital: Fields, address?: string) => void,
   maskedPath: (address?: string) => string,
   onRoute: (listener: () => void) => void,
-  observe: typeof observeVitals
+  observe: typeof observeBasicVitals
 ) => {
   const hasSoftNavigations =
     PerformanceObserver.supportedEntryTypes?.includes("soft-navigation") ??
@@ -70,7 +70,7 @@ export const trackVitals = (
       address
     );
   };
-  const reportMetric = (metric: Metric) => {
+  const reportMetric = (metric: BasicMetric) => {
     const { name, navigationId, navigationType, navigationURL, value } = metric;
     if (hasSoftNavigations) {
       const address =

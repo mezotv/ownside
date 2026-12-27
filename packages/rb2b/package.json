@@ -1,6 +1,6 @@
 {
   "name": "@ownside/rb2b",
-  "version": "0.0.1",
+  "version": "0.2.0",
   "description": "Local TypeScript implementation of RB2B",
   "homepage": "https://ownside.dev",
   "license": "MIT",

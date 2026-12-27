@@ -7,7 +7,8 @@ const longestWait = 20_000;
 /** Report the Web Vitals once, after 20 seconds or when the visitor leaves. */
 export const reportVitals = (
   signal: AbortSignal,
-  report: (values: Fields) => void
+  report: (values: Fields) => void,
+  measure = observeVitals
 ) => {
   const values: Fields = {
     cls: null,
@@ -16,7 +17,7 @@ export const reportVitals = (
     lcp: null,
     ttfb: null,
   };
-  const vitals = observeVitals(
+  const vitals = measure(
     ({ name, value }) => {
       values[name.toLowerCase()] = value;
     },

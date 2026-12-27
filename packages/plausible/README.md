@@ -2,14 +2,18 @@
 
 An experimental, independent implementation of the [Plausible Analytics](https://plausible.io/docs) script. Bundle the ESM package with your application. It posts directly to `https://plausible.io/api/event` and loads no remote code or settings.
 
+## Use the event handler
+
+Import `plausible` from `ownside` and add `plausible(options)` to the `vendors` array in [`createOwnside`](https://ownside.dev/docs/reference/events). Use the client options below and set consent on the handler. This integration starts with **measurement** consent. All five standard events keep their names. The handler forwards page views. Declared custom events are included.
+
 ## Typed client
 
 The client reports the current page when it starts, then each `pushState` and `popstate` navigation that changes the path.
 
 ```ts
-import { plausibleAnalytics } from "@ownside/plausible";
+import { createPlausible } from "@ownside/plausible";
 
-const plausible = plausibleAnalytics({
+const plausible = createPlausible({
   domain: "example.com",
   outboundLinks: true,
 });

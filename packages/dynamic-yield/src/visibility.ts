@@ -66,6 +66,8 @@ export const createVisibility = (signal: AbortSignal) => {
   let cancelRetry: (() => void) | undefined;
 
   const check = () => {
+    // One time for all, so that elements that appeared together keep their order.
+    const now = Date.now();
     // The latest units come first.
     for (const [element, entry] of [...watched].toReversed()) {
       if (!hasSize(element)) {
@@ -74,8 +76,8 @@ export const createVisibility = (signal: AbortSignal) => {
       if (!isInView(entry.box)) {
         delete entry.since;
       } else if (entry.since === undefined) {
-        entry.since = Date.now();
-      } else if (Date.now() - entry.since > visibleFor) {
+        entry.since = now;
+      } else if (now - entry.since > visibleFor) {
         watched.delete(element);
         entry.seen(element);
       }

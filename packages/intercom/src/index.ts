@@ -8,7 +8,7 @@ import { dataOf } from "./commands.js";
 import type { IntercomApi, IntercomCommand } from "./commands.js";
 import type { IntercomOptions } from "./options.js";
 
-export { intercomMessenger } from "./client.js";
+export { createIntercom } from "./client.js";
 export type { Visitor } from "./client.js";
 export type {
   IntercomApi,

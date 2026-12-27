@@ -46,6 +46,9 @@ export const currentDeviceType = (nav: ClientNavigator = navigator) =>
     width: screen.width,
   });
 
+let cachedBrowserKey: string | undefined;
+let cachedBrowserProps: Properties | undefined;
+
 const browserProperties = (
   config: Config,
   nav: ClientNavigator = navigator
@@ -56,10 +59,14 @@ const browserProperties = (
     googleSearchApp: config.detect_google_search_app,
     vendor: nav.vendor,
   };
+  const key = `${agent}\0${hints.vendor}\0${Number(hints.brave)}\0${Number(hints.googleSearchApp)}\0${screen.width}x${screen.height}\0${nav.maxTouchPoints}\0${nav.userAgentData?.platform ?? ""}\0${window.devicePixelRatio}`;
+  if (key === cachedBrowserKey && cachedBrowserProps) {
+    return cachedBrowserProps;
+  }
   const [os, osVersion] = detectSystem(agent);
   const [app, appVersion] = detectApp(agent);
   const browser = detectBrowser(agent, hints);
-  return {
+  const result: Properties = {
     ...presentOnly({
       $browser: browser,
       $device: detectDevice(agent),
@@ -72,6 +79,9 @@ const browserProperties = (
     $browser_version: detectBrowserVersion(agent, browser),
     $raw_user_agent: agent.length > 1000 ? `${agent.slice(0, 997)}...` : agent,
   };
+  cachedBrowserKey = key;
+  cachedBrowserProps = result;
+  return result;
 };
 
 export const libraryProperties = {

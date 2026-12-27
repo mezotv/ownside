@@ -5,9 +5,9 @@ A local TypeScript client for Meta Pixel. The npm bundle supplies all executable
 ## Use a typed client
 
 ```ts
-import { metaPixel } from "@ownside/meta";
+import { createMetaPixel } from "@ownside/meta";
 
-const pixel = metaPixel({
+const pixel = createMetaPixel({
   pixelId: "123456789",
   consent: "revoke",
 });
@@ -23,6 +23,21 @@ await pixel.flush();
 Consent defaults to granted, matching the vendor command API. While consent is revoked, the typed client drops events and keeps only its setup, such as the pixel ID, user data and settings. A grant applies that setup, and only later events are sent. `createFbq()` and `installMetaPixel()` work as the vendor script does: they also queue events and send them in order after a grant. Destroy the client with `pixel.destroy()` to discard queued commands and remove listeners. Revocation and `destroy()` also stop a request that has not left the browser yet. A request that has left usually completes, and data that reached Meta cannot be recalled. The beacons that other browsers than Chrome use for long requests cannot be stopped. If a revocation stops a page view that was already handed to the browser, it is not sent again: `PageView` counts once per pixel and page load, also after a new grant. Events queued while consent is revoked keep the data as it was when you called them. An event sent from an abort listener of a custom `runtime.deliver` counts as sent after the revocation. `flush()` does not wait for image requests, so do not destroy the client right after an event that you want to keep. `flush()` waits for local matching and dispatch. It cannot confirm delivery or attribution.
 
 The first page view is explicit. Duplicate broadcast page views are suppressed. Changes to the URL via history navigation and persisted page restores produce additional page views unless you set `disablePushState: true`. The client is inert during server rendering.
+
+## Use the event handler
+
+Import `createOwnside` from `ownside` to manage events, consent and page views across vendors. See the [event handler guide](https://ownside.dev/docs/reference/events).
+
+```ts
+import { createOwnside, meta } from "ownside";
+
+const ownside = createOwnside({
+  consent: { marketing: "pending", measurement: "pending" },
+  vendors: [meta({ pixelId: "123456789" })],
+});
+```
+
+Pass custom events with `shareWith: ["meta"]`. Do not also create this account with `createMetaPixel()`, because its events would count twice. Ownside reports it if you do.
 
 ## Migrate an existing snippet
 
@@ -48,7 +63,7 @@ Use `createFbq()` for an isolated command queue without changing globals. The ex
 Configure Events Manager-style actions as auditable rules in the application.
 
 ```ts
-const pixel = metaPixel({
+const pixel = createMetaPixel({
   pixelId: "123456789",
   rules: [
     {
@@ -70,7 +85,7 @@ const pixel = metaPixel({
 
 URL rules match the exact pathname on initialization and subsequent navigation. Click and submit rules use the closest matching element. A submit rule observes the browser event before the server confirms the submission. Rules send only explicitly configured fields. Revoked consent suppresses these observations. The `autoConfig`, `smartSetup` and `codeless` switches can disable rules. Manual tracking and history page views remain independent.
 
-- `firstPartyCookies` controls the local `_fbp` and `_fbc` attribution cookies. It is on by default in `installMetaPixel()` and off in `metaPixel()` and `createFbq()`. The client writes the cookies when it sends an event, so never while consent is revoked. Revoking consent also deletes both cookies, even if consent was never granted on this page. Two things only mean "not granted yet" and delete nothing: the option `consent: "revoke"`, and `fbq("consent", "revoke")` before the first `init`, which pages use as a default. A visitor's real refusal that arrives before the first `init` therefore keeps the cookies too. To delete them, revoke again after `init`.
+- `firstPartyCookies` controls the local `_fbp` and `_fbc` attribution cookies. It is on by default in `installMetaPixel()` and off in `createMetaPixel()` and `createFbq()`. The client writes the cookies when it sends an event, so never while consent is revoked. Revoking consent also deletes both cookies, even if consent was never granted on this page. Two things only mean "not granted yet" and delete nothing: the option `consent: "revoke"`, and `fbq("consent", "revoke")` before the first `init`, which pages use as a default. A visitor's real refusal that arrives before the first `init` therefore keeps the cookies too. To delete them, revoke again after `init`.
 - Supply explicit `userData` for advanced matching. Use lowercase two-letter country and state codes, YYYYMMDD dates, and international phone numbers. The client normalizes identifiers and uses Web Crypto SHA-256. Existing 64-digit hex digests are accepted. Requests also include masked character patterns. If hashing is unavailable, the event goes out without the matching fields.
 - Configure `dataProcessingOptions` before initialization. Limited Data Use suppresses user property events and scoped matching.
 - The client flags iCloud email domains and substitutes a fixed redaction digest for Apple private relay addresses. It never reinterprets an isolated date as a phone number, even when the reference script does.
@@ -82,7 +97,7 @@ Enable form-derived matching per pixel using a specific element after the user g
 ```ts
 const form = document.querySelector("#signup");
 if (form) {
-  const signup = metaPixel({
+  const signup = createMetaPixel({
     pixelId: "123456789",
     matchingScopes: new Map([["123456789", form]]),
     rules: [

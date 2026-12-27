@@ -2,14 +2,20 @@
 
 An experimental, independent implementation of the [Snap Pixel](https://businesshelp.snapchat.com/s/article/snap-pixel-about). Bundle the ESM package with your application. The client posts to `https://tr.snapchat.com` and adds no remote code to your page. It requests your pixel's settings from Snap as JSON.
 
+## Use the event handler
+
+Import `snapchat` from `ownside` and add `snapchat(options)` to the `vendors` array in [`createOwnside`](https://ownside.dev/docs/reference/events). Use the client options below and set consent on the handler. This integration starts with **marketing** consent.
+
+`purchase` becomes `PURCHASE`. `add_to_cart` becomes `ADD_CART`. `begin_checkout` becomes `START_CHECKOUT`. `sign_up` becomes `SIGN_UP`. The handler forwards page views. For custom events, include `shareWith: ["snapchat"]` in the declaration.
+
 ## Typed client
 
 Create the client after the visitor grants permission.
 
 ```ts
-import { snapPixel } from "@ownside/snapchat";
+import { createSnapchat } from "@ownside/snapchat";
 
-const pixel = snapPixel({
+const pixel = createSnapchat({
   pixelId: "00000000-0000-4000-8000-000000000001",
   user: { user_email: "person@example.com" },
 });

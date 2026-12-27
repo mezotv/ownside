@@ -1,6 +1,6 @@
 # @ownside/posthog
 
-An experimental, independent implementation of the [PostHog JavaScript web SDK](https://posthog.com/docs/libraries/js). Bundle the ESM package with your application. The client talks to your PostHog project directly. It loads the project's settings as JSON and never downloads scripts, so replay, surveys, support chat, web vitals and the other features that PostHog loads on demand are part of this package.
+An experimental, independent implementation of the [PostHog JavaScript web SDK](https://posthog.com/docs/libraries/js). Bundle the ESM package with your application. The client talks to your PostHog project directly. It fetches project settings as JSON. Replay, survey displays, support chat and standalone Web Vitals use dynamic imports from your application. If your bundler splits these into separate files, deploy those files with your main bundle and keep earlier files available for visitors who still have a page open. The client never downloads scripts from PostHog.
 
 ## Typed client
 
@@ -20,6 +20,29 @@ posthog.flush();
 ```
 
 The other options have the names that PostHog documents, and so do the methods. `flush()` sends waiting events. `shutdown()` sends them and stops. `dispose()` stops without sending, and removes every listener, timer, observer, wrapped browser function and element.
+
+While replay loads, the client remembers which event and URL rules matched in the current session. Recording starts when the recorder finishes loading. Activity before then is missing from the recording. Stopping recording cancels pending overrides.
+
+Flag requests wait up to three seconds for project settings and pending replay and survey downloads, or less if you set a shorter `feature_flag_request_timeout_ms`. Support chat and Web Vitals do not delay flag requests.
+
+Call `renderSurvey()` or `displaySurvey()` after `onSurveysLoaded()` reports `isLoaded: true`. Calls made while the survey interface downloads wait for it to load. Calls made before settings start that download can return without showing a survey. A change of visitor cancels queued displays. If the download fails, load and matching listeners receive `isLoaded: false` and an error.
+
+## Use the event handler
+
+Import `createOwnside` from `ownside` to manage events, consent and page views across vendors. See the [event handler guide](https://ownside.dev/docs/reference/events).
+
+```ts
+import { createOwnside, posthog } from "ownside";
+
+const ownside = createOwnside({
+  consent: { marketing: "pending", measurement: "pending" },
+  vendors: [posthog({ token: "phc_your_project_token" })],
+});
+```
+
+By default, only your events and page views are sent. Autocapture, replay, surveys and feature flags stay off, and addresses are sent without ad click IDs. Set `apiHost` for your own ingestion host. Do not also create this project with `createPostHog()`, because its events would count twice. Ownside reports it if you do.
+
+Set `capture.webVitals` to `true` on the handler. PostHog groups the shared readings into `$web_vitals` without TTFB or element attribution. It sends `$pageleave` and the named summaries when enabled.
 
 ## Existing snippets
 
@@ -46,6 +69,7 @@ On a page without a snippet, pass `token` and the other options to `installPostH
 - `cookieless_mode: "always"` stores nothing on the device, removes what an earlier page stored once consent is granted or refused, and sends events without a device ID. Denied consent still sends nothing: `consent: false` waits, and `consent(false)` stops. To count a visitor without cookies, grant consent and set this mode. The decision is not stored, so pass it on every page. A page restored with the back button cannot detect a withdrawal made on another page, so call `consent(false)` there again. `opt_out_capturing` has no effect in this mode, as in the original, unless the client was created with `consent: false` or got `consent(false)`. `cookieless_mode: "on_reject"` sends nothing until the visitor chooses. After a rejection it **sends events without a device ID**, as PostHog does. Leave this option out if a rejection must stop all events.
 - `respect_dnt`, `opt_out_useragent_filter`, `before_send`, `property_denylist`, `mask_all_text` and `mask_personal_data_properties` limit what is captured. A `before_send` function sees each event before it is sent.
 - The client stores IDs, properties, flags and the session in `ph_<token>_posthog`, in a cookie and local storage unless `persistence` says otherwise. The consent choice is in `__ph_opt_in_out_<token>`. Surveys, chat, web experiments and replay keep their own keys.
+- If a survey was queued while the interface downloaded, only the same visitor in the same project can resume or submit its unfinished answers. When the client stores IDs in local storage, it saves the project token and visitor ID with those answers. Otherwise, it keeps them in memory until the page closes or reloads.
 - Autocapture is on by default, as in the original. It sends the text and attributes of clicked elements, but not what people type. Elements with the class `ph-no-capture` or `ph-sensitive` are left out. Set `autocapture: false` to turn it off.
 
 Events are sent in batches every three seconds. Failed requests are tried again with growing delays, up to ten times, or three times when no reply arrives at all. When the page closes, waiting events use `sendBeacon` or a request that outlives the page.

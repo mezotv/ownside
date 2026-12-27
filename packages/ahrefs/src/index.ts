@@ -221,7 +221,7 @@ const createClient = (options: AhrefsOptions) => {
 export type AhrefsClient = ReturnType<typeof createClient>;
 
 /** Start Ahrefs Web Analytics without adding anything to the page's globals. */
-export const ahrefsAnalytics = ({
+export const createAhrefs = ({
   consent = true,
   ...options
 }: ClientOptions): AhrefsClient => {

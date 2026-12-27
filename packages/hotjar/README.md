@@ -2,12 +2,18 @@
 
 An experimental, independent implementation of the [Hotjar](https://help.hotjar.com/) tracking code, with session recordings, heatmap data, surveys, invitations and user tests. Bundle the ESM package with your application. It loads no remote code.
 
+## Use the event handler
+
+Import `hotjar` from `ownside` and add `hotjar(options)` to the `vendors` array in [`createOwnside`](https://ownside.dev/docs/reference/events). Use the client options below and set consent on the handler. This integration starts with **measurement** consent. All five standard events keep their names. The handler forwards page views. Declared custom events are included.
+
+The event API receives the name only. Declared fields stay out of this call.
+
 ## Typed client
 
 ```ts
-import { hotjar } from "@ownside/hotjar";
+import { createHotjar } from "@ownside/hotjar";
 
-const recorder = hotjar({ siteId: 4242, consent: false });
+const recorder = createHotjar({ siteId: 4242, consent: false });
 recorder.consent(true);
 recorder.identify("customer-42", { plan: "pro", seats: 3 });
 recorder.event("signup");
@@ -49,7 +55,7 @@ The installer reads `_hjSettings` and `hjSiteSettings`, runs the queue and repla
 The site settings decide which surveys appear. All question types, targeting rules, triggers, answer logic, invitations and page embeds work. The surveys use texts and a design of their own in a shadow root. Replace texts by language:
 
 ```ts
-hotjar({
+createHotjar({
   siteId: 4242,
   labels: { en: { next: "Continue" }, de: { next: "Weiter" } },
 });

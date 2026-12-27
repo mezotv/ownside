@@ -4,6 +4,12 @@ An experimental, independent implementation of the [Wisepops](https://wisepops.c
 
 **Classic campaigns need content from your site.** Wisepops generates a script for every classic popup, bar, embed and tab. This package never runs those scripts, so a classic campaign shows nothing until you [supply its content](#classic-campaigns). Second-generation popups and the notification feed arrive as data and work without it.
 
+## Use the event handler
+
+Import `wisepops` from `ownside` and add `wisepops(options)` to the `vendors` array in [`createOwnside`](https://ownside.dev/docs/reference/events). Use the client options below and set consent on the handler. This integration starts with **marketing** consent. All five standard events keep their names. The handler forwards page views. For custom events, include `shareWith: ["wisepops"]` in the declaration.
+
+The event API receives the name only. Declared fields stay out of this call.
+
 ## Typed client
 
 ```ts

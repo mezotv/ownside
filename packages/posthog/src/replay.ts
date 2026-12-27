@@ -1,15 +1,26 @@
 import type { Engine } from "./engine.js";
+import { watchAddress } from "./history.js";
 import type { Feature } from "./host.js";
 import type { SessionRecordingOptions } from "./options.js";
-import { ReplayRecorder } from "./replay-recorder.js";
+import { matchesPattern } from "./property-match.js";
+import { stored } from "./property-names.js";
+import type { ReplayRecorder } from "./replay-recorder.js";
 import {
   isFreshSettings,
   readReplaySettings,
   saveReplaySettings,
 } from "./replay-settings.js";
-import { activityReason, saveOverride } from "./replay-triggers.js";
-import type { Override } from "./replay-triggers.js";
+import {
+  groupMatchKey,
+  matchesGroupEvent,
+  matchesGroupUrl,
+} from "./replay-start.js";
+import type { Override, ReplayStart } from "./replay-start.js";
+import { recordOf } from "./values.js";
 import type { Properties } from "./values.js";
+
+const activityReason = (reason?: string) =>
+  reason && /^[\w.-]{1,64}$/u.test(reason) ? reason : undefined;
 
 type Waiting = "awaiting_config" | "missing_config";
 const sessionDetails = [
@@ -28,6 +39,9 @@ const sessionDetails = [
 export class Replay implements Feature {
   readonly #engine: Engine;
   #recorder: ReplayRecorder | undefined;
+  #loading: PromiseWithResolvers<void> | undefined;
+  #stopListening: (() => void) | undefined;
+  #pending: ReplayStart | undefined;
   #waiting: Waiting | undefined;
   #stopRenewal: (() => void) | undefined;
   #activeAt = 0;
@@ -79,12 +93,23 @@ export class Replay implements Feature {
     };
   }
 
+  get beforeFlags() {
+    return this.#loading?.promise;
+  }
   start() {
     this.#update();
   }
   #update() {
     if (!this.#enabled) {
       this.#waiting = undefined;
+      if (
+        this.#engine.config.disable_session_recording ||
+        this.#engine.consent.optedOut ||
+        this.#engine.settings?.sessionRecording !== undefined ||
+        !this.#engine.session
+      ) {
+        this.#cancelLoad();
+      }
       this.#recorder?.stop();
       return;
     }
@@ -98,15 +123,135 @@ export class Replay implements Feature {
       return;
     }
     this.#waiting = undefined;
-    this.#recorder ??= new ReplayRecorder(this.#engine, () => this.#settings);
+    if (this.#recorder) {
+      this.#startRecorder(this.#recorder);
+      return;
+    }
+    if (this.#loading) {
+      return;
+    }
+    const load: PromiseWithResolvers<void> = Promise.withResolvers();
+    this.#loading = load;
+    const stopEvents = this.#engine.events.on(
+      "captured",
+      ({ event, properties }) => {
+        const rules = this.#settings;
+        if (!rules?.enabled) {
+          return;
+        }
+        if (rules.groups.length === 0) {
+          if (rules.eventTriggers.includes(event)) {
+            this.#pendingStart().projectMatches.set(`event:${event}`, {
+              kind: "event",
+              rule: event,
+            });
+          }
+          return;
+        }
+        const person = recordOf(
+          this.#engine.persistence.get(stored.personProperties)
+        );
+        for (const group of rules.groups) {
+          if (matchesGroupEvent(group, event, properties, person)) {
+            this.#pendingStart().eventGroups.add(groupMatchKey(group, "event"));
+          }
+        }
+      }
+    );
+    const hasUrls =
+      settings.urlTriggers.length ||
+      settings.groups.some((group) => group.urls.length > 0);
+    const stopUrls = hasUrls
+      ? watchAddress(() => this.#rememberUrl())
+      : undefined;
+    this.#stopListening = () => {
+      stopEvents();
+      stopUrls?.();
+    };
+    if (hasUrls) {
+      this.#rememberUrl();
+    }
+    void this.#loadRecorder(load);
+  }
+  #rememberUrl() {
+    const rules = this.#settings;
+    if (!rules?.enabled) {
+      return;
+    }
+    const url = this.#engine.pageUrl;
+    if (rules.groups.length === 0) {
+      for (const rule of rules.urlTriggers) {
+        if (matchesPattern(url, rule)) {
+          this.#pendingStart().projectMatches.set(`url:${rule}`, {
+            kind: "url",
+            rule,
+          });
+        }
+      }
+      return;
+    }
+    const person = recordOf(
+      this.#engine.persistence.get(stored.personProperties)
+    );
+    for (const group of rules.groups) {
+      if (matchesGroupUrl(group, url, person)) {
+        this.#pendingStart().urlGroups.add(groupMatchKey(group, "url"));
+      }
+    }
+  }
+  #pendingStart() {
+    const sessionId = this.#engine.session?.check(true).sessionId ?? "";
+    if (this.#pending?.sessionId !== sessionId) {
+      this.#pending = {
+        eventGroups: new Set(),
+        overrides: new Set(),
+        projectMatches: new Map(),
+        sessionId,
+        urlGroups: new Set(),
+      };
+    }
+    return this.#pending;
+  }
+  #cancelLoad() {
+    this.#stopListening?.();
+    this.#stopListening = undefined;
+    this.#pending = undefined;
+    this.#loading?.resolve();
+    this.#loading = undefined;
+  }
+  #startRecorder(recorder: ReplayRecorder) {
+    const pending = this.#pending;
+    this.#cancelLoad();
     this.#masking = this.#engine.config.session_recording.selectMaskingFn;
-    this.#recorder.start();
+    recorder.start(undefined, pending);
+  }
+  async #loadRecorder(load: PromiseWithResolvers<void>) {
+    try {
+      const { ReplayRecorder } = await import("./replay-recorder.js");
+      if (
+        this.#loading !== load ||
+        this.#engine.signal.aborted ||
+        !this.#enabled
+      ) {
+        return;
+      }
+      this.#recorder = new ReplayRecorder(this.#engine, () => this.#settings);
+      this.#startRecorder(this.#recorder);
+    } catch (error) {
+      if (this.#loading === load || this.#recorder) {
+        this.#engine.log.error("Could not load session replay.", String(error));
+      }
+    } finally {
+      if (this.#loading === load) {
+        this.#cancelLoad();
+      }
+    }
   }
   onSettings(settings: Properties | undefined) {
     if (settings && "sessionRecording" in settings) {
       this.#store(settings);
       if (settings.sessionRecording === false) {
-        this.#recorder?.discard();
+        this.discard();
         return;
       }
     } else if (this.#waiting === "awaiting_config") {
@@ -136,6 +281,7 @@ export class Replay implements Feature {
     this.#update();
   }
   beforeReset() {
+    this.#pending = undefined;
     this.#recorder?.finish();
   }
   beforeOptOut() {
@@ -145,6 +291,7 @@ export class Replay implements Feature {
   /** Sessions stopped or started again because the visitor changed their choice. */
   onSessionReplaced() {
     this.#stopRenewal?.();
+    this.#cancelLoad();
     this.#recorder?.discard();
     this.#recorder = undefined;
     this.#waiting = undefined;
@@ -154,19 +301,21 @@ export class Replay implements Feature {
     }
   }
   discard() {
+    this.#cancelLoad();
     this.#recorder?.discard();
   }
   dispose() {
     this.#stopRenewal?.();
+    this.#cancelLoad();
     this.#recorder?.discard();
     this.#recorder = undefined;
   }
 
   override(kind: Override) {
-    if (this.#recorder) {
+    if (this.#recorder?.started) {
       this.#recorder.force(kind);
-    } else {
-      saveOverride(this.#engine, kind);
+    } else if (this.#engine.capturing && !this.#engine.consent.optedOut) {
+      this.#pendingStart().overrides.add(kind);
     }
   }
   /** Count activity that the page itself noticed, at most once a second. */

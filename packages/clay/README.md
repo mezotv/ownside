@@ -2,12 +2,16 @@
 
 An experimental, independent implementation of the [Clay](https://www.clay.com) web intent tag. Clay's tag is Snitcher's Radar SDK, set up for Clay. Bundle the ESM package with your application. The client calls `https://api.claydar.com` directly and loads no remote code. It requests your account's settings from Clay as JSON.
 
+## Use the event handler
+
+Import `clay` from `ownside` and add `clay(options)` to the `vendors` array in [`createOwnside`](https://ownside.dev/docs/reference/events). Use the client options below and set consent on the handler. This integration starts with **marketing** consent. All five standard events keep their names. For custom events, include `shareWith: ["clay"]` in the declaration.
+
 ## Typed client
 
 ```ts
-import { clay } from "@ownside/clay";
+import { createClay } from "@ownside/clay";
 
-const client = clay({ siteId: "a1b2c3d4", consent: true });
+const client = createClay({ siteId: "a1b2c3d4", consent: true });
 client.track("signup", { plan: "pro" });
 client.identify("person@example.com", { role: "admin" });
 client.company("example.com", { plan: "pro" });

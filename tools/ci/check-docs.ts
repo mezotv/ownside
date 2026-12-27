@@ -15,7 +15,11 @@ const search = read(`${site}/docs/search-index.json`);
 const context = read(`${site}/llms-full.txt`);
 const catalog = read("docs/integrations.mdx");
 
-for (const name of Object.keys(ownside.dependencies)) {
+// The shared event handler is no vendor, so it has a reference page instead.
+const vendors = Object.keys(ownside.dependencies).filter(
+  (name) => name !== "@ownside/events"
+);
+for (const name of vendors) {
   const slug = name.slice("@ownside/".length);
   const route = `integrations/${slug}`;
   assert.ok(pages.includes(`${route}.mdx`), `Missing page for ${name}`);

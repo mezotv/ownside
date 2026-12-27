@@ -1,8 +1,7 @@
 import type { Autocapture } from "./autocapture.js";
 import type { FeatureFlags } from "./flags.js";
 import type { Feature, Host } from "./host.js";
-import { SurveyDisplay } from "./survey-display.js";
-import type { DisplayOptions } from "./survey-display.js";
+import type { DisplayOptions, SurveyDisplay } from "./survey-display.js";
 import { SurveyRules, canShowType } from "./survey-eligibility.js";
 import type { Eligibility } from "./survey-eligibility.js";
 import { SurveyList, notLoaded } from "./survey-list.js";
@@ -17,6 +16,7 @@ import {
 import type { Survey } from "./survey-model.js";
 import { ProgressStore } from "./survey-progress.js";
 import { SurveyReport, pageEvents } from "./survey-report.js";
+import type { SurveyVisitor } from "./survey-report.js";
 import {
   forgetSurveys,
   markSeen,
@@ -53,15 +53,18 @@ export class Surveys implements Feature {
   readonly #host: Host;
   readonly #flags: FeatureFlags;
   readonly #autocapture: Autocapture;
-  readonly #progress = new ProgressStore();
+  readonly #progress: ProgressStore;
   readonly #report: SurveyReport;
   readonly #rules: SurveyRules;
   readonly #list: SurveyList;
   readonly #timers = new Set<ReturnType<typeof setTimeout>>();
   #display: SurveyDisplay | undefined;
   #triggers: SurveyTriggers | undefined;
+  #loading: PromiseWithResolvers<void> | undefined;
+  readonly #pendingDisplays = new Set<{ id: string }>();
+  #generation = 0;
   #isEnabled: boolean | undefined;
-  #hasFailed = false;
+  #loadError: string | undefined;
   #loadListeners: SurveyListener[] = [];
   #matchListeners: MatchListener[] = [];
   #stopWatching: (() => void) | undefined;
@@ -70,6 +73,7 @@ export class Surveys implements Feature {
     this.#host = host;
     this.#flags = flags;
     this.#autocapture = autocapture;
+    this.#progress = new ProgressStore(host);
     this.#report = new SurveyReport(host, flags, this.#progress);
     this.#rules = new SurveyRules(
       host,
@@ -83,10 +87,17 @@ export class Surveys implements Feature {
     });
   }
 
+  get beforeFlags() {
+    return this.#loading?.promise;
+  }
   start() {
     this.#loadIfEnabled();
   }
   onOptions() {
+    if (this.#host.config.disable_surveys || !this.#host.capturing) {
+      this.#cancelLoad();
+      return;
+    }
     this.#loadIfEnabled();
   }
   onSettings(settings: Properties | undefined) {
@@ -95,9 +106,8 @@ export class Surveys implements Feature {
     }
     if (!settings) {
       const error = "Remote config unavailable. Not loading surveys.";
-      this.#hasFailed = true;
       this.#host.log.warn(error);
-      this.#notifyMatches({ error, isLoaded: false });
+      this.#failed(error);
       return;
     }
     const { surveys } = settings;
@@ -112,6 +122,7 @@ export class Surveys implements Feature {
     this.#triggers?.followSession();
   }
   onReset() {
+    this.#pendingDisplays.clear();
     this.#progress.forget();
     this.#triggers?.reset();
     forgetSurveys();
@@ -123,10 +134,12 @@ export class Surveys implements Feature {
     }
   }
   discard() {
+    this.#cancelLoad();
     this.#list.discard();
   }
   /** An open survey would store its answers. */
   onRefused() {
+    this.#cancelLoad();
     this.#triggers?.dispose();
     this.#display?.dispose();
     this.#triggers = undefined;
@@ -146,52 +159,110 @@ export class Surveys implements Feature {
     this.#timers.clear();
   }
 
+  #cancelLoad() {
+    if (!this.#display) {
+      this.#triggers?.dispose();
+      this.#triggers = undefined;
+    }
+    this.#generation += 1;
+    this.#pendingDisplays.clear();
+    this.#loading?.resolve();
+    this.#loading = undefined;
+  }
+  #failed(error: string) {
+    this.#loadError = error;
+    const context = { error, isLoaded: false };
+    this.#notifyMatches(context);
+    for (const use of this.#loadListeners) {
+      this.#list.run(use, [], context);
+    }
+  }
   #loadIfEnabled() {
     const { config, consent } = this.#host;
     const isForced = config.advanced_enable_surveys === true;
     if (
       this.#display ||
+      this.#loading ||
+      !this.#host.capturing ||
       config.disable_surveys ||
       (config.cookieless_mode && consent.optedOut) ||
       (this.#isEnabled === undefined && !isForced)
     ) {
       return;
     }
-    this.#hasFailed = false;
+    this.#loadError = undefined;
+    this.#loading = Promise.withResolvers();
+    // Match events against cached rules immediately, without retaining event payloads.
     this.#triggers = new SurveyTriggers(this.#host, {
       cancel: (id) => this.#display?.cancel(id),
-      changed: () => this.#notifyMatches(),
+      changed: () => {
+        if (this.#display) {
+          this.#notifyMatches();
+        }
+      },
       setSelectors: (selectors) =>
         this.#autocapture.setSelectors("surveys", selectors),
     });
-    const display = new SurveyDisplay(
-      this.#host,
-      this.#flags,
-      {
-        host: this.#host,
-        progress: this.#progress,
-        report: this.#report,
-      },
-      this.#rules,
-      {
-        activatedAt: (id) => this.#triggers?.activatedAt(id),
-        load: (use, force) =>
-          this.#list.get((raw) => use(this.#read(raw)), force),
-      }
-    );
-    this.#display = display;
     if (this.#list.isKnown) {
       this.#watch(this.#list.surveys);
     }
-    if (
-      (this.#isEnabled || isForced) &&
-      !config.disable_surveys_automatic_display
-    ) {
-      display.start();
+    void this.#loadUi(this.#generation);
+  }
+  async #loadUi(generation: number) {
+    try {
+      const { SurveyDisplay } = await import("./survey-display.js");
+      if (generation !== this.#generation) {
+        return;
+      }
+      const { config: current, consent: currentConsent } = this.#host;
+      if (
+        this.#host.signal.aborted ||
+        current.disable_surveys ||
+        (current.cookieless_mode && currentConsent.optedOut)
+      ) {
+        return;
+      }
+      const display = new SurveyDisplay(
+        this.#host,
+        this.#flags,
+        {
+          host: this.#host,
+          progress: this.#progress,
+          report: this.#report,
+        },
+        this.#rules,
+        {
+          activatedAt: (id) => this.#triggers?.activatedAt(id),
+          load: (use, force) =>
+            this.#list.get((raw) => use(this.#read(raw)), force),
+        }
+      );
+      this.#display = display;
+      if (
+        (this.#isEnabled || current.advanced_enable_surveys === true) &&
+        !current.disable_surveys_automatic_display
+      ) {
+        display.start();
+      }
+      this.#watchMatches();
+      this.#notifyMatches();
+      this.#notifyLoaded();
+    } catch (error) {
+      if (generation !== this.#generation) {
+        return;
+      }
+      this.#triggers?.dispose();
+      this.#triggers = undefined;
+      this.#display?.dispose();
+      this.#display = undefined;
+      this.#host.log.error("Could not load surveys.", String(error));
+      this.#failed("Could not load surveys.");
+    } finally {
+      if (generation === this.#generation) {
+        this.#loading?.resolve();
+        this.#loading = undefined;
+      }
     }
-    this.#watchMatches();
-    this.#notifyMatches();
-    this.#notifyLoaded();
   }
   #watch(surveys: readonly Survey[]) {
     this.#triggers?.watch(
@@ -214,6 +285,8 @@ export class Surveys implements Feature {
     this.#loadListeners = [...this.#loadListeners, use];
     if (this.#display) {
       this.#notifyLoaded();
+    } else if (this.#loadError) {
+      this.#list.run(use, [], { error: this.#loadError, isLoaded: false });
     }
     return () => {
       this.#loadListeners = this.#loadListeners.filter((item) => item !== use);
@@ -227,7 +300,27 @@ export class Surveys implements Feature {
     }
   }
 
+  async #whenReady() {
+    const generation = this.#generation;
+    await this.#loading?.promise;
+    return (
+      generation === this.#generation &&
+      Boolean(this.#display) &&
+      this.#host.capturing
+    );
+  }
+  async #deferMatching(use: SurveyListener, force: boolean) {
+    if (await this.#whenReady()) {
+      this.getActiveMatchingSurveys(use, force);
+    } else {
+      this.#list.run(use, [], { error: notLoaded, isLoaded: false });
+    }
+  }
   getActiveMatchingSurveys(use: SurveyListener, force = false) {
+    if (!this.#display && this.#loading) {
+      void this.#deferMatching(use, force);
+      return;
+    }
     if (!this.#display) {
       this.#host.log.warn("Surveys are not loaded yet.");
       return;
@@ -245,9 +338,10 @@ export class Surveys implements Feature {
     this.#matchListeners = [...this.#matchListeners, listener];
     this.#watchMatches();
     const { hasFailed, isKnown, isLoading } = this.#list;
-    if (
+    if (!this.#display && this.#loadError) {
+      this.#notifyMatch(listener, { error: this.#loadError, isLoaded: false });
+    } else if (
       this.#host.config.disable_surveys ||
-      (!this.#display && this.#hasFailed) ||
       (!isKnown && hasFailed && !isLoading)
     ) {
       this.#notifyMatch(listener, { isLoaded: false });
@@ -349,9 +443,12 @@ export class Surveys implements Feature {
       ? visibilityOf(this.#checkRender(() => this.#find(survey)))
       : { disabledReason: notLoaded, visible: false };
   }
-  canRenderSurveyAsync(id: string, force = false): Promise<SurveyVisibility> {
-    if (!this.#display) {
-      return Promise.resolve({ disabledReason: notLoaded, visible: false });
+  async canRenderSurveyAsync(
+    id: string,
+    force = false
+  ): Promise<SurveyVisibility> {
+    if (!this.#display && !(this.#loading && (await this.#whenReady()))) {
+      return { disabledReason: notLoaded, visible: false };
     }
     const { promise, resolve } = Promise.withResolvers<SurveyVisibility>();
     this.#list.get((raw) => {
@@ -363,16 +460,48 @@ export class Surveys implements Feature {
     return promise;
   }
 
+  async #deferDisplay(
+    given: string | Properties,
+    show: (sameVisitor: SurveyVisitor) => void
+  ) {
+    const sameVisitor = this.#progress.visitor();
+    const pending = { id: isText(given) ? given : String(given.id) };
+    this.#pendingDisplays.add(pending);
+    if (
+      !(await this.#whenReady()) ||
+      !sameVisitor() ||
+      !this.#pendingDisplays.has(pending)
+    ) {
+      this.#pendingDisplays.delete(pending);
+      return;
+    }
+    const render = () => {
+      if (this.#pendingDisplays.delete(pending) && sameVisitor()) {
+        show(sameVisitor);
+      }
+    };
+    if (isText(given)) {
+      this.#list.get(render);
+    } else {
+      render();
+    }
+  }
+
   /** Fill an element of the page with a survey. */
   renderSurvey(
     given: string | Properties,
     selector: string,
     properties?: Properties
   ) {
-    const survey = this.#prepare(() => this.#find(given));
-    if (survey) {
-      this.#render(survey, selector, properties);
+    if (this.#loading && !this.#display) {
+      const survey = structuredClone(given);
+      const saved = structuredClone(properties);
+      void this.#deferDisplay(survey, (sameVisitor) =>
+        this.#render(survey, selector, saved, sameVisitor)
+      );
+      return;
     }
+    this.#render(given, selector, properties);
   }
   #prepare(find: () => Survey | undefined) {
     const { capturing, log } = this.#host;
@@ -391,9 +520,21 @@ export class Surveys implements Feature {
     return survey;
   }
   #render(
+    given: string | Properties,
+    selector: string,
+    properties: Properties | undefined,
+    sameVisitor?: SurveyVisitor
+  ) {
+    const survey = this.#prepare(() => this.#find(given));
+    if (survey) {
+      this.#renderInline(survey, selector, properties, sameVisitor);
+    }
+  }
+  #renderInline(
     survey: Survey,
     selector: string,
-    properties: Properties | undefined
+    properties: Properties | undefined,
+    sameVisitor?: SurveyVisitor
   ) {
     const { log } = this.#host;
     if (!canShowType(survey)) {
@@ -406,7 +547,7 @@ export class Surveys implements Feature {
       return;
     }
     const render = () =>
-      this.#display?.renderInline(survey, target, properties);
+      this.#display?.renderInline(survey, target, properties, sameVisitor);
     const delay = popupDelay(survey);
     if (!delay) {
       render();
@@ -420,6 +561,20 @@ export class Surveys implements Feature {
   }
   /** Show a survey now, whether or not its conditions allow it. */
   displaySurvey(id: string, options: DisplayOptions = {}) {
+    if (this.#loading && !this.#display) {
+      const saved = structuredClone(options);
+      void this.#deferDisplay(id, (sameVisitor) =>
+        this.#showSurvey(id, saved, sameVisitor)
+      );
+      return;
+    }
+    this.#showSurvey(id, options);
+  }
+  #showSurvey(
+    id: string,
+    options: DisplayOptions,
+    sameVisitor?: SurveyVisitor
+  ) {
     const found = this.#prepare(() => this.#find(id));
     if (!found) {
       return;
@@ -439,12 +594,22 @@ export class Surveys implements Feature {
       ? withAppearance(found, { surveyPopupDelaySeconds: 0 })
       : found;
     if (isInline) {
-      this.#render(survey, options.selector ?? "", options.properties);
+      this.#renderInline(
+        survey,
+        options.selector ?? "",
+        options.properties,
+        sameVisitor
+      );
     } else {
-      this.#display?.openPopup(survey, options);
+      this.#display?.openPopup(survey, options, false, sameVisitor);
     }
   }
   cancelPendingSurvey(id: string) {
+    for (const pending of this.#pendingDisplays) {
+      if (pending.id === id) {
+        this.#pendingDisplays.delete(pending);
+      }
+    }
     this.#display?.cancel(id);
   }
   markSurveyAsSeen(id: string, { iteration }: { iteration?: number } = {}) {

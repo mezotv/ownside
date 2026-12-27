@@ -254,7 +254,7 @@ const eventNames = {
 } as const;
 
 /** An Intercom messenger without page globals. */
-export const intercomMessenger = (options: IntercomOptions) => {
+export const createIntercom = (options: IntercomOptions) => {
   const engine = createEngine(options);
   const { api } = engine;
   return {

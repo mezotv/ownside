@@ -54,7 +54,7 @@ export interface GainsightPxOptions {
 }
 
 /** Create a Gainsight PX client without adding `window.aptrinsic`. */
-export const gainsightPx = ({
+export const createGainsightPx = ({
   autocapture = false,
   config = {},
   consent = true,
@@ -118,4 +118,4 @@ export const gainsightPx = ({
   }
   return client;
 };
-export type GainsightPxClient = ReturnType<typeof gainsightPx>;
+export type GainsightPxClient = ReturnType<typeof createGainsightPx>;

@@ -2,6 +2,12 @@
 
 An experimental, independent implementation of the [Optimizely Web Experimentation snippet](https://docs.developers.optimizely.com/web-experimentation/docs/javascript-api). Bundle the ESM package with your application and pass it a project ID, or the published project as data. The client decides campaigns, changes the page and sends results to `https://logx.optimizely.com/v1/events`. It runs no remote code.
 
+## Use the event handler
+
+Import `optimizely` from `ownside` and add `optimizely(options)` to the `vendors` array in [`createOwnside`](https://ownside.dev/docs/reference/events). Use the client options below and set consent on the handler. This integration starts with **marketing** consent. All five standard events keep their names. For custom events, include `shareWith: ["optimizely"]` in the declaration.
+
+Use the event names configured in your project. The client receives scalar fields as tags.
+
 ## Start with a project ID
 
 ```ts

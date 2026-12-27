@@ -2,14 +2,20 @@
 
 An experimental, independent implementation of the [Rybbit](https://rybbit.com/) tracking script. Bundle the ESM package with your application. It sends events directly to Rybbit's cloud, or to your own server, and loads no remote code.
 
+## Use the event handler
+
+Import `rybbit` from `ownside` and add `rybbit(options)` to the `vendors` array in [`createOwnside`](https://ownside.dev/docs/reference/events). Use the client options below and set consent on the handler. This integration starts with **measurement** consent. All five standard events keep their names. The handler forwards page views. Declared custom events are included.
+
+Set `capture.webVitals` to `true` on the handler. Rybbit groups shared readings into its native performance report. Other summaries use their event names.
+
 ## Typed client
 
 The client reads the site's settings from Rybbit, reports the current page and then each navigation.
 
 ```ts
-import { rybbit } from "@ownside/rybbit";
+import { createRybbit } from "@ownside/rybbit";
 
-const client = rybbit({ siteId: "123" });
+const client = createRybbit({ siteId: "123" });
 client.event("signup", { plan: "pro", seats: 3 });
 client.identify("user-1", { plan: "pro" });
 client.onReady(() => {

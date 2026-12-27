@@ -63,7 +63,7 @@ const lifecycle = (options: UetOptions, start: () => Uet) => {
 };
 type Owner = ReturnType<typeof lifecycle>;
 
-export const microsoftUet = ({
+export const createMicrosoftUet = ({
   consentDefault,
   id,
   ...options

@@ -57,6 +57,7 @@ export class Session {
   readonly timeout: number;
   readonly #config: Config;
   readonly #store: Persistence;
+  readonly #beforeReload: () => void;
   readonly #controller = new AbortController();
   readonly #listeners = new Set<SessionListener>();
   readonly #idleListeners = new Set<(id: string | undefined) => void>();
@@ -71,7 +72,8 @@ export class Session {
   #bootstrap: { id: string; start: number } | undefined;
   #timer: ReturnType<typeof setTimeout> | undefined;
 
-  constructor(config: Config, store: Persistence) {
+  constructor(config: Config, store: Persistence, beforeReload: () => void) {
+    this.#beforeReload = beforeReload;
     this.#config = config;
     this.#store = store;
     this.timeout =
@@ -163,10 +165,10 @@ export class Session {
     return Math.abs(now - last) > this.timeout;
   }
   #refresh() {
-    if (this.#config.persistence_save_debounce_ms > 0) {
-      this.#store.refresh(stored.sessionId);
-    } else {
-      this.#store.flush();
+    // Flushing a pending rate limit writes the whole record, including the session.
+    this.#store.refresh(stored.sessionId);
+    if (this.#config.persistence_save_debounce_ms <= 0) {
+      this.#beforeReload();
       this.#store.load();
     }
   }
@@ -199,8 +201,12 @@ export class Session {
       return;
     }
     this.#refresh();
-    const { id, start } = this.#read();
-    if (id === this.#id && start === this.#start) {
+    const { activity, id, start } = this.#read();
+    if (
+      id === this.#id &&
+      start === this.#start &&
+      this.#activity > (activity ?? 0)
+    ) {
       this.#written = this.#activity;
       this.#store.register({
         [stored.sessionId]: [this.#activity, id ?? null, start ?? null],
