@@ -89,9 +89,9 @@ ownside.consent({ marketing: "denied", measurement: "granted" });
 
 With `@ownside/events`, import from `@ownside/events/deferred`. `track()` takes the same events and returns only the event ID. For outcomes per vendor or `status()`, call `await ownside.ready()`, which loads the handler at once.
 
-- **Visits that end early are not counted.** A visitor who leaves before the download finishes sends no page view, and waiting events are lost. Await `ready()` before you track a purchase or leave the page.
+- **Visits that end early are not counted.** A visitor who leaves before the download finishes sends no page view, and waiting events are lost. Before you track a purchase, await `ready()`, check that it returned a handler and call `track()` on it.
 - **Consent still comes first.** Nothing downloads while both purposes are pending. A vendor that is refused before the download never starts. A saved refusal still downloads the handler, so that it can erase what an earlier visit stored.
-- **Events use the time and page of the replay,** not of the call. At most 100 events wait.
+- **Events use the time and page of the replay,** not of the call. At most 100 calls wait. Set `whilePending: "drop"` here as well as in `createOwnside` to keep nothing in memory before a grant.
 - **Load the handler directly if a vendor changes the page,** such as an A/B test.
 - **Check that your framework does not preload the vendor file.** For Nuxt, see the [quickstart](https://ownside.dev/docs/frameworks/nuxt/quickstart).
 

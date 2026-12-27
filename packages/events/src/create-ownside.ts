@@ -19,6 +19,8 @@ import type { Schema } from "./catalog.js";
 import { createReporter } from "./issues.js";
 import type { Issue, Status } from "./issues.js";
 import { isOwnsideEvent } from "./names.js";
+import { withheld } from "./replay.js";
+import type { ReplayOptions, Withheld } from "./replay.js";
 import { observePages } from "./routes.js";
 import type {
   AnyEvent,
@@ -100,6 +102,15 @@ const readChoice = (choice: Value, snapshot: boolean): Choice | "unknown" =>
   (snapshot && choice === "pending")
     ? choice
     : "unknown";
+const readWithheld = (options: ReplayOptions | undefined) => {
+  let held: Withheld | undefined;
+  try {
+    held = options?.[withheld];
+  } catch {
+    held = undefined;
+  }
+  return held;
+};
 const keyOf = ({ marketing, measurement }: Grants) =>
   `${marketing}|${measurement}`;
 
@@ -685,7 +696,7 @@ export const createOwnside = <
     reason,
     ref: activity.write(() => ({ reason, type: "page" })),
   });
-  const turnTo = (reason: PageReason) => {
+  const turnTo = (reason: PageReason, held?: Withheld) => {
     if (!inBrowser || disposed) {
       return;
     }
@@ -697,7 +708,13 @@ export const createOwnside = <
       visit += 1;
       current = writePage(reason);
       for (const slot of slots) {
-        view(slot);
+        const { purpose } = slot.vendor;
+        if (
+          !held?.refused.includes(purpose) &&
+          !held?.pending.includes(purpose)
+        ) {
+          view(slot);
+        }
         drain(slot);
       }
     });
@@ -802,11 +819,18 @@ export const createOwnside = <
     slot: Slot,
     envelope: Envelope,
     begun: typeof losses,
-    ref: number
+    ref: number,
+    held?: Withheld
   ): Outcome => {
     const before = obstacle(slot, begun);
     if (before) {
       return before;
+    }
+    if (
+      options.whilePending === "drop" &&
+      held?.pending.includes(slot.vendor.purpose)
+    ) {
+      return skip("consent_pending");
     }
     const command = slot.vendor.prepare(envelope);
     const { id, name } = envelope;
@@ -949,7 +973,7 @@ export const createOwnside = <
       });
     },
     /** Report a page view, for `pages: "manual"`. */
-    page: () => turnTo("manual"),
+    page: (replay?: ReplayOptions) => turnTo("manual", readWithheld(replay)),
     status: () => each(statusOf),
     /** Send an event to every vendor that may have it. Never throws. */
     track<Name extends keyof Catalog<Events> & string>(
@@ -961,6 +985,10 @@ export const createOwnside = <
       }
       return operate(() => {
         const begun = { ...losses };
+        const held = readWithheld(settings);
+        for (const purpose of held?.refused ?? []) {
+          begun[purpose] = -1;
+        }
         const event = readName(name);
         // SAFETY: Every field is checked before it is used.
         const prepared = prepare(event, data as Value, () => settings?.id);
@@ -988,7 +1016,7 @@ export const createOwnside = <
         const vendors = each((slot) => {
           const outcome = isInvalid
             ? prepared
-            : deliver(slot, prepared.envelope, begun, ref);
+            : deliver(slot, prepared.envelope, begun, ref, held);
           writeOutcome(slot, ref, outcome);
           return outcome;
         });

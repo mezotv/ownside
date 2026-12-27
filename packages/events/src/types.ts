@@ -10,6 +10,7 @@ import type {
   ReservedEvent,
   ReservedField,
 } from "./names.js";
+import type { ReplayOptions } from "./replay.js";
 import type { Outcome, Purpose, Vendor } from "./vendor.js";
 
 type Simplify<Type> = { [Key in keyof Type]: Type[Key] };
@@ -188,7 +189,7 @@ export type DataFor<Events, Name extends keyof Events> =
       ? DataForAll<Events, Name>
       : never
     : DataForAll<Events, Name>;
-export interface TrackOptions {
+export interface TrackOptions extends ReplayOptions {
   /** Use the same ID on your server to deduplicate. */
   id?: string | undefined;
 }
