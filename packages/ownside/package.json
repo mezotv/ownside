@@ -108,6 +108,10 @@
       "types": "./dist/default-com.d.ts",
       "import": "./dist/default-com.js"
     },
+    "./deferred": {
+      "types": "./dist/deferred.d.ts",
+      "import": "./dist/deferred.js"
+    },
     "./dynamic-yield": {
       "types": "./dist/dynamic-yield.d.ts",
       "import": "./dist/dynamic-yield.js"

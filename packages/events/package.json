@@ -29,6 +29,10 @@
       "types": "./dist/accounts.d.ts",
       "import": "./dist/accounts.js"
     },
+    "./deferred": {
+      "types": "./dist/deferred.d.ts",
+      "import": "./dist/deferred.js"
+    },
     "./addresses": {
       "types": "./dist/addresses.d.ts",
       "import": "./dist/addresses.js"

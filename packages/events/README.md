@@ -58,6 +58,43 @@ ownside.track("demo_booked", { plan: "pro" });
 
 Remove other loaders of the same accounts first. Ownside warns about duplicate handlers. The standalone clients for Meta, LinkedIn, OpenAI, Google Tag and PostHog also participate in this check.
 
+## Load after the first paint
+
+Vendor clients compete with your largest image for bandwidth. `createDeferredOwnside` keeps them out of the initial bundle. It queues calls in memory and downloads the real handler once the page has loaded and is idle. The visitor's first tap or key press, or switching to another tab, starts the download sooner.
+
+Put the vendors in their own file. Importing that file elsewhere can move them back into the initial bundle.
+
+```ts title="vendors.ts"
+import { createOwnside, meta, posthog } from "ownside";
+import type { ConsentChoices } from "ownside/deferred";
+
+export default (consent: ConsentChoices) =>
+  createOwnside({
+    consent,
+    vendors: [meta({ pixelId: "123456789" }), posthog({ token: "phc_123" })],
+  });
+```
+
+```ts title="ownside.ts"
+import { createDeferredOwnside } from "ownside/deferred";
+
+export const ownside = createDeferredOwnside({
+  consent: { marketing: "pending", measurement: "pending" },
+  load: () => import("./vendors"),
+});
+
+ownside.track("sign_up");
+ownside.consent({ marketing: "denied", measurement: "granted" });
+```
+
+With `@ownside/events`, import from `@ownside/events/deferred`. `track()` takes the same events and returns only the event ID. For outcomes per vendor or `status()`, call `await ownside.ready()`, which loads the handler at once.
+
+- **Visits that end early are not counted.** A visitor who leaves before the download finishes sends no page view, and waiting events are lost. Await `ready()` before you track a purchase or leave the page.
+- **Consent still comes first.** Nothing downloads while both purposes are pending. A vendor that is refused before the download never starts. A saved refusal still downloads the handler, so that it can erase what an earlier visit stored.
+- **Events use the time and page of the replay,** not of the call. At most 100 events wait.
+- **Load the handler directly if a vendor changes the page,** such as an A/B test.
+- **Check that your framework does not preload the vendor file.** For Nuxt, see the [quickstart](https://ownside.dev/docs/frameworks/nuxt/quickstart).
+
 ## Vendors
 
 The [directory](https://ownside.dev/docs/integrations) lists all 72 functions, their consent purposes and their support for standard events, custom events and pages. Open a vendor’s guide for the options and the exact mapping. The five in the example use these settings.

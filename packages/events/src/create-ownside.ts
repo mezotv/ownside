@@ -29,6 +29,7 @@ import type {
   ConsentChoices,
   DataFor,
   Entries,
+  HasCatalog,
   Names,
   PerVendor,
   Receipt,
@@ -910,7 +911,7 @@ export const createOwnside = <
     initial = false;
   });
 
-  return {
+  const handler = {
     /**
      * Update the visitor's choices. A refusal clears the waiting queue and
      * requests each affected client’s own withdrawal and cleanup. Pass a
@@ -995,4 +996,6 @@ export const createOwnside = <
       });
     },
   };
+  const typed: typeof handler & HasCatalog<Catalog<Events>> = handler;
+  return typed;
 };

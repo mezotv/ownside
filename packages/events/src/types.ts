@@ -203,5 +203,10 @@ export interface Receipt<Vendors extends Entries> {
   readonly vendors: PerVendor<Vendors, Outcome>;
 }
 
+export declare const catalog: unique symbol;
+export interface HasCatalog<Events> {
+  readonly [catalog]?: Events;
+}
+
 export type Choice = "pending" | "granted" | "denied";
 export type ConsentChoices = Readonly<Record<Purpose, Choice>>;
