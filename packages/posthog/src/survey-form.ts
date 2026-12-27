@@ -31,6 +31,7 @@ export interface FormOptions {
   isPopup: boolean;
   language: string | undefined;
   onClose: () => void;
+  onInactive: () => void;
   properties: Properties | undefined;
   submissionId: string;
   survey: Survey;
@@ -179,7 +180,7 @@ export class SurveyForm {
     ) {
       return true;
     }
-    this.#options.onClose();
+    this.#options.onInactive();
     return false;
   }
   #goBack() {

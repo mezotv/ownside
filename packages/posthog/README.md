@@ -25,7 +25,7 @@ While replay loads, the client remembers which event and URL rules matched in th
 
 Flag requests wait up to three seconds for project settings and pending replay and survey downloads, or less if you set a shorter `feature_flag_request_timeout_ms`. Support chat and Web Vitals do not delay flag requests.
 
-Call `renderSurvey()` or `displaySurvey()` after `onSurveysLoaded()` reports `isLoaded: true`. Calls made while the survey interface downloads wait for it to load. Calls made before settings start that download can return without showing a survey. A change of visitor cancels queued displays. If the download fails, load and matching listeners receive `isLoaded: false` and an error.
+Call `renderSurvey()` or `displaySurvey()` after `onSurveysLoaded()` reports `isLoaded: true`. Calls made while the survey interface downloads wait for it to load. Calls made before settings start that download can return without showing a survey. A change of visitor cancels queued displays. Navigating to a different address cancels queued inline displays so a later page cannot fill in answers from its URL. If the download fails, load and matching listeners receive `isLoaded: false` and an error.
 
 ## Use the event handler
 
@@ -76,11 +76,15 @@ Events are sent in batches every three seconds. Failed requests are tried again 
 
 ### Resuming surveys across an upgrade
 
+If you disable persistence while a survey is open, an ordinary form keeps its answers in memory. Completing or dismissing it prevents that draft from reopening on the current page. The client leaves the previously saved copy unchanged while persistence is disabled. After a reload with persistence enabled, the same visitor can see those earlier answers again if the survey reopens. An imported form needs access to storage to confirm that the older client has left it open.
+
 On reload, the client looks for the newest submission that matches the project and visitor. If none exists, it can resume an older draft for that round with a matching project, visitor and valid submission ID. Drafts without ownership information stay untouched. The client saves a separate copy on import and links it to the older draft. If storage is full, it can still save this link inside an existing submission copy. If it cannot save the link, it leaves the draft untouched. Free space without deleting survey or visitor data and reload to retry. The submission copy takes precedence on reload.
 
 If the client sees an older tab replace the shared draft with a different submission, it keeps the imported answers separate. You can finish the original form or resume it after a reload. If the linked draft disappears, the client treats it as completed or dismissed. An older client leaves no history, so a replacement that also disappears between checks looks like a dismissal.
 
-**Before rolling back, close affected surveys in PostHog.** When a visitor resumes an older draft and completes or dismisses it here, this version leaves the shared copy intact for older tabs. A rollback can show that survey again with stale answers, even for a non-repeating survey. Visitors can submit those answers twice. Keep the survey closed until the older client is gone or the matching `inProgressSurvey_<id>` entry (with `_<iteration>` for a numbered round) has been removed from that browser. Check the project, visitor and submission before removing a draft. Other tabs can still be using it.
+**Before rolling back, close affected surveys in PostHog and suspend direct display in your application.** Disable calls to `renderSurvey()` and `displaySurvey()` in the rollback build, including calls that pass a survey definition directly. An older client can display a supplied survey without checking whether PostHog has closed it. Restoring this version cannot undo responses already sent.
+
+When a visitor resumes an older draft and completes or dismisses it here, this version leaves the shared copy intact for older tabs. A rollback can show that survey again with stale answers, even for a non-repeating survey. Visitors can submit those answers twice. Keep both automatic and direct display disabled until the older client is gone or the matching `inProgressSurvey_<id>` entry (with `_<iteration>` for a numbered round) has been removed from that browser. Check the project, visitor and submission before removing a draft. Other tabs can still be using it.
 
 Older clients can see only the earlier round-wide copy, which may be out of date. To recover newer unfinished answers after a rollback, restore this version and reload with the same project and visitor in the same browser. Keep local storage intact. A reset or consent withdrawal erases survey state. Edits made in different versions do not merge.
 

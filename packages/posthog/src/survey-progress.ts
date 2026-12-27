@@ -104,6 +104,11 @@ const retireImport = (slot: string) => {
   }
 };
 
+// A missing key confirms removal. A read exception says nothing about
+// whether the visitor closed the form in another tab.
+const unavailable = Symbol("unavailable");
+const readDraft = (key: string) => globalThis.localStorage.getItem(key);
+
 // Never write the round-wide slot. Deleting it closes the linked draft.
 // Replacing it with another submission leaves the original independent.
 const importDraft = (
@@ -113,15 +118,20 @@ const importDraft = (
   text: string | null
 ): Progress | undefined => {
   const slot = `${key}:${id}`;
-  const ended = () => readStorage("localStorage", `${slot}:end`) !== null;
+  const ended = () => readDraft(`${slot}:end`) !== null;
   if (ended()) {
     return;
   }
-  const current = readStorage("localStorage", key);
+  // Once another submission took the old slot, it can no longer retire
+  // this form, even if an older tab later writes the original ID again.
+  if (draft.imported === "separate") {
+    return draft;
+  }
+  const current = readDraft(key);
   const legacy = readProgress(current);
   const matches =
     legacy?.surveySubmissionId === id && legacy.owner === draft.owner;
-  if (!matches && draft.imported !== "separate") {
+  if (!matches) {
     if (!draft.imported) {
       return;
     }
@@ -143,8 +153,8 @@ const importDraft = (
     );
     const value = JSON.stringify({ ...saved, ...importFields(id, imported) });
     if (
-      readStorage("localStorage", slot) !== text ||
-      readStorage("localStorage", key) !== current ||
+      readDraft(slot) !== text ||
+      readDraft(key) !== current ||
       !writeStorage("localStorage", slot, value)
     ) {
       return;
@@ -177,7 +187,13 @@ export class ProgressStore {
     string,
     Map<
       string,
-      { check: SurveyVisitor; memory: Progress | undefined; imported: boolean }
+      {
+        check: SurveyVisitor;
+        snapshot: Progress;
+        dirty: boolean;
+        persisted: boolean;
+        imported: boolean;
+      }
     >
   >();
 
@@ -209,7 +225,42 @@ export class ProgressStore {
   }
 
   #stored(key: string, owner: string, id?: string, available = false) {
-    const legacy = readProgress(readStorage("localStorage", key));
+    const previous = id ? this.#submissions.get(key)?.get(id) : undefined;
+    if (id && this.#retired.has(`${key}:${id}`)) {
+      return;
+    }
+    if (this.#local) {
+      try {
+        const stored = this.#lookupStored(key, owner, id, available);
+        if (
+          !stored &&
+          id &&
+          previous?.persisted &&
+          !previous.imported &&
+          !available
+        ) {
+          // Never revive a confirmed removal from the memory fallback.
+          this.#retired.add(`${key}:${id}`);
+        }
+        return stored;
+      } catch {
+        // Access to the storage object or an individual key can throw.
+      }
+    }
+    // Only an open form can fall back to a previously saved snapshot.
+    // After release another tab may have closed it. Imported submissions
+    // also need confirmation from the older client's storage on every use.
+    if (
+      previous?.imported ||
+      (previous?.persisted && !this.#held.has(`${key}:${id}`))
+    ) {
+      return;
+    }
+    return unavailable;
+  }
+
+  #lookupStored(key: string, owner: string, id?: string, available = false) {
+    const legacy = readProgress(readDraft(key));
     const legacyId =
       legacy?.owner === owner ? legacy.surveySubmissionId : undefined;
     const lookup = (candidate: string) => {
@@ -217,9 +268,9 @@ export class ProgressStore {
       if (this.#retired.has(slot) || (available && this.#held.has(slot))) {
         return;
       }
-      const text = readStorage("localStorage", slot);
+      const text = readDraft(slot);
       const source = legacyId === candidate;
-      const linked = readStorage("localStorage", `${slot}:imported`) === "true";
+      const linked = readDraft(`${slot}:imported`) === "true";
       if (linked && text === null) {
         return;
       }
@@ -246,24 +297,20 @@ export class ProgressStore {
     }
     // Submission IDs are time-ordered UUIDs. Prefer the newest scoped
     // draft before falling back to a matching round-wide record.
-    try {
-      const prefix = `${key}:`;
-      const ids = Object.keys(globalThis.localStorage)
-        .filter((name) => name.startsWith(prefix))
-        .map((name) => name.slice(prefix.length))
-        .filter(isUuid)
-        .toSorted((first, second) => second.localeCompare(first));
-      for (const candidate of ids) {
-        const draft = lookup(candidate);
-        if (draft) {
-          return draft;
-        }
+    const prefix = `${key}:`;
+    const ids = Object.keys(globalThis.localStorage)
+      .filter((name) => name.startsWith(prefix))
+      .map((name) => name.slice(prefix.length))
+      .filter(isUuid)
+      .toSorted((first, second) => second.localeCompare(first));
+    for (const candidate of ids) {
+      const draft = lookup(candidate);
+      if (draft) {
+        return draft;
       }
-      if (legacyId && isUuid(legacyId) && !ids.includes(legacyId)) {
-        return lookup(legacyId);
-      }
-    } catch {
-      // The browser may refuse access to storage.
+    }
+    if (legacyId && isUuid(legacyId) && !ids.includes(legacyId)) {
+      return lookup(legacyId);
     }
   }
 
@@ -271,8 +318,8 @@ export class ProgressStore {
     key: string,
     id: string,
     check: SurveyVisitor,
-    memory?: Progress,
-    linked = false
+    snapshot: Progress,
+    dirty: boolean
   ) {
     let submissions = this.#submissions.get(key);
     if (!submissions) {
@@ -280,18 +327,22 @@ export class ProgressStore {
       this.#submissions.set(key, submissions);
     }
     // Unqualified reads follow the last active form on this page.
-    const imported = linked || submissions.get(id)?.imported === true;
+    // Keep checking a previously saved draft even if a later write hit
+    // quota and only its latest answers are in memory.
+    const previous = submissions.get(id);
+    const persisted = !dirty || previous?.persisted === true;
+    const imported = Boolean(snapshot.imported || previous?.imported);
     submissions.delete(id);
-    submissions.set(id, { check, imported, memory });
+    submissions.set(id, { check, dirty, imported, persisted, snapshot });
   }
 
-  /** Another tab may have closed an imported form while this one was open. */
+  /** Another tab may have completed or dismissed this submission. */
   active(round: SurveyRound, id: string) {
     const key = keyOf(round);
-    if (!this.#submissions.get(key)?.get(id)?.imported) {
-      return true;
-    }
-    return this.#local && this.#stored(key, this.#owner, id) !== undefined;
+    return (
+      !this.#submissions.get(key)?.get(id)?.persisted ||
+      this.#stored(key, this.#owner, id) !== undefined
+    );
   }
 
   /** A live form keeps its submission until it is disposed. */
@@ -332,14 +383,19 @@ export class ProgressStore {
       this.clear(round, id);
       return;
     }
-    if (previous?.memory && id && !this.active(round, id)) {
-      return;
-    }
     const check = previous?.check ?? this.visitor();
     const owner = this.#owner;
+    const current =
+      previous && !previous.persisted
+        ? unavailable
+        : this.#stored(key, owner, id, available);
+    if (!current) {
+      return;
+    }
+    // Prefer fresh storage unless a local edit has not been saved. Keep
+    // the last known answers for a later dismissal without storage access.
     const saved =
-      previous?.memory ??
-      (this.#local ? this.#stored(key, owner, id, available) : undefined);
+      current === unavailable || previous?.dirty ? previous?.snapshot : current;
     if (
       !saved?.surveySubmissionId ||
       saved.owner !== owner ||
@@ -351,8 +407,8 @@ export class ProgressStore {
       key,
       saved.surveySubmissionId,
       check,
-      previous?.memory,
-      Boolean(saved.imported)
+      saved,
+      previous?.dirty ?? false
     );
     return { ...saved, sameVisitor: check };
   }
@@ -364,28 +420,29 @@ export class ProgressStore {
       return;
     }
     const draft = { ...progress, owner: this.#owner };
-    const imported = this.#submissions.get(key)?.get(id)?.imported;
-    const state =
-      imported && this.#local
-        ? this.#stored(key, draft.owner, id)?.imported
-        : undefined;
-    if (imported && !state) {
+    const previous = this.#submissions.get(key)?.get(id);
+    const current = previous?.persisted
+      ? this.#stored(key, draft.owner, id)
+      : draft;
+    if (!current) {
       return;
     }
+    const state = current === unavailable ? undefined : current.imported;
     const stored =
       this.#local &&
+      current !== unavailable &&
       writeStorage(
         "localStorage",
         `${key}:${id}`,
         JSON.stringify(state ? { ...draft, ...importFields(id, state) } : draft)
       );
-    this.#remember(key, id, check, stored ? undefined : draft);
+    this.#remember(key, id, check, { ...draft, imported: state }, !stored);
   }
 
   clear(round: SurveyRound, id: string | undefined) {
     const key = keyOf(round);
     const submissions = this.#submissions.get(key);
-    const imported = id && submissions?.get(id)?.imported;
+    const draft = id ? submissions?.get(id) : undefined;
     if (!id || !submissions?.delete(id)) {
       return;
     }
@@ -394,9 +451,13 @@ export class ProgressStore {
     }
     const slot = `${key}:${id}`;
     if (!this.#local) {
+      // Do not resume a completed draft if persistence returns on this page.
+      if (draft?.persisted) {
+        this.#retired.add(slot);
+      }
       return;
     }
-    if (imported) {
+    if (draft?.imported) {
       this.#retired.add(slot);
       retireImport(slot);
       return;

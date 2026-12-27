@@ -97,6 +97,10 @@ export class SurveyWidget {
     this.#popup = new SurveyPopup(this.#parts, this.#root, {
       language: this.#language,
       onDismissed: finish,
+      onRemoved: () => {
+        clearTimeout(this.#timer);
+        this.#popup = undefined;
+      },
       onThanked: finish,
       placement: this.#placement,
       survey: this.#survey,

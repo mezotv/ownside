@@ -153,6 +153,7 @@ export class SurveyPopup {
       isPopup: this.#isPopup,
       language: this.#language,
       onClose: () => this.#dismiss(),
+      onInactive: () => this.#inactive(),
       properties: this.#options.properties,
       sameVisitor: this.#sameVisitor,
       submissionId: this.#submissionId,
@@ -232,13 +233,18 @@ export class SurveyPopup {
     );
   }
 
+  #inactive() {
+    // Drop a previous visitor's draft without reporting a dismissal.
+    this.#parts.progress.read(this.#survey, this.#submissionId);
+    this.hide();
+  }
+
   #dismiss() {
     if (
       (this.#sameVisitor && !this.#sameVisitor()) ||
       !this.#parts.progress.active(this.#survey, this.#submissionId)
     ) {
-      this.#parts.progress.read(this.#survey, this.#submissionId);
-      this.hide();
+      this.#inactive();
       return;
     }
     this.#parts.report.dismissed(

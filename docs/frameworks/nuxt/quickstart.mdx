@@ -1,0 +1,156 @@
+---
+title: Nuxt quickstart
+description: Read a saved measurement choice during Nuxt SSR, keep prerendered pages cacheable and respond to consent changes without remounting.
+group: frameworks
+---
+
+Ownside 0.2.0 includes a Nuxt composable and a build hook. Use the composable in the persistent Nuxt root with Vue 3.5 or later. The page can render before a visitor decides. No client-only wrapper or route middleware is required.
+
+## Install and configure
+
+```sh
+npm install ownside@^0.2.0
+```
+
+For Nuxt 4, put the loader and its vendor module in `app/analytics.ts` and `app/vendors.ts`. For Nuxt 3 with the classic directory layout, put both files beside `app.vue` at the project root. Remove any existing PostHog script or Nuxt Scripts registration for the same token.
+
+## Load PostHog after permission
+
+```ts title="app/analytics.ts"
+import { createOwnsideRuntime } from "ownside/nuxt";
+
+export const analytics = createOwnsideRuntime({
+  purposes: ["measurement"],
+  load: () => import("./vendors"),
+  onError(error) {
+    console.error("Could not start analytics", error);
+  },
+});
+```
+
+The runtime is safe to import while rendering. Only a browser mount with measurement permission calls `load`. Keep the vendor imports inside the next file. Importing that file elsewhere can move the vendor into the initial bundle.
+
+Replace the example token with your public PostHog project token.
+
+```ts title="app/vendors.ts"
+import type { ConsentChoices } from "ownside/nuxt";
+import { createOwnside, posthog } from "ownside";
+
+export default function start(consent: ConsentChoices) {
+  return createOwnside({
+    consent,
+    whilePending: "drop",
+    vendors: [posthog({ token: "phc_your_project_token" })],
+  });
+}
+```
+
+Use the ingestion host for [your PostHog region](/docs/integrations/posthog). The factory receives the latest permissions even if they changed during the download. Keep all browser work inside the function. An import that has already started can finish after withdrawal.
+
+A pending choice pauses collection without asking the vendor to clear storage. A refusal asks an active client to clean up. On a return visit with a saved refusal, the runtime skips the download. If you need to remove identifiers from earlier visits without starting a client, supply an `onDenied` callback that clears the keys your project owns.
+
+## Keep the vendor download behind consent
+
+Nuxt can prefetch dynamic imports from the server-rendered page before the watcher runs. Add this hook to your existing config to exclude the vendor module from those hints. The browser still imports it when measurement is granted.
+
+```ts title="nuxt.config.ts"
+import { deferOwnside } from "ownside/nuxt/config";
+
+export default defineNuxtConfig({
+  hooks: {
+    "build:manifest": deferOwnside("vendors.ts"),
+  },
+});
+```
+
+Use the exact module ID relative to the Vite root. For Nuxt 4 with `app/vendors.ts`, the ID is `vendors.ts`. For `app/analytics/vendors.ts`, use `analytics/vendors.ts`. An unmatched ID leaves prefetching unchanged.
+
+## Read the choice for this visitor
+
+This example assumes your preference UI stores a first-party cookie named `measurement`. Use your actual cookie format. Only `granted` starts PostHog. Only `denied` requests cleanup. A missing or unrecognized value stays pending. Merge the script into the existing app and keep your current layout.
+
+```vue title="app/app.vue"
+<script setup lang="ts">
+import { useOwnside } from "ownside/nuxt";
+import { analytics } from "./analytics";
+
+const measurement = useCookie<string | null>("measurement", { path: "/" });
+
+useOwnside(analytics, () => {
+  const choice = measurement.value;
+  return {
+    marketing: "denied",
+    measurement:
+      choice === "granted" || choice === "denied" ? choice : "pending",
+  };
+});
+</script>
+
+<template>
+  <NuxtLayout>
+    <NuxtPage />
+  </NuxtLayout>
+</template>
+```
+
+Call `useCookie` during setup so Nuxt reads the request cookie during SSR. The watcher starts only on mount. In your preference UI, assign the saved value to the cookie ref. If another library writes that cookie, call `refreshCookie("measurement")` when it changes. An HTTP-only cookie needs a request-scoped permission from your server instead.
+
+## Use Inth for consent
+
+With the Inth Nuxt module, keep the PostHog entry in your Inth `vendors` array and remove its loader from `scripts`. Use the same vendor ID as your saved preferences. If you need to add the entry, use the following declaration.
+
+```ts
+const posthogVendor = {
+  id: "posthog",
+  name: "PostHog",
+  category: "analytics",
+  privacyPolicyUrl: "https://posthog.com/privacy",
+} as const;
+```
+
+Replace the cookie declaration and binding with the following code. Both Inth composables are auto-imported.
+
+```ts title="app/app.vue · script setup"
+const snapshot = useConsentSnapshot();
+const allowed = useVendorAllowed("posthog");
+useOwnside(analytics, () => {
+  const state = snapshot.value;
+  const refused =
+    state.explicitChoice?.categories.analytics?.value === false ||
+    state.vendorChoice?.denied.includes("posthog");
+  const measurement = state.policyPending
+    ? "pending"
+    : allowed.value
+      ? "granted"
+      : refused
+        ? "denied"
+        : "pending";
+  return { marketing: "denied", measurement };
+});
+```
+
+## Keep shared pages cacheable
+
+Never put one visitor's permission into a shared HTML or payload cache. For prerendered or cached pages, replace the cookie declaration with this browser-only lookup. Subscribe to your preference manager to keep the ref current after startup.
+
+```ts title="app/app.vue · script setup"
+const measurement = import.meta.client
+  ? useCookie<string | null>("measurement", { path: "/" })
+  : ref(null);
+```
+
+Keep the choice out of the rendered markup on this path so server HTML and hydration match.
+
+## Verify an event
+
+In a client handler after a successful sign-up, use the same runtime. In Nuxt 4, `~` resolves to the app directory by default.
+
+```ts title="app/components/SignupForm.vue · script setup"
+import { analytics } from "~/analytics";
+
+async function onSignupComplete() {
+  (await analytics.ready())?.track("sign_up");
+}
+```
+
+Build for production and reload once with a refusal and once with a grant. With the browser cache disabled, check that the refused visit downloads neither the vendor chunk nor PostHog resources. Grant permission in the same tab and confirm the vendor chunk loads. Navigate using `NuxtLink` and withdraw permission. If the next event still sends, check that the reactive cookie or permission changed in this tab. The root binding cleans up on unmount. A call to `analytics.ready()` returns `undefined` before a grant or if the choice changes during the download. These actions are never replayed after consent.

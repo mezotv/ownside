@@ -14,6 +14,8 @@ These packages are experimental. No package has been tested with a live vendor a
 
 Follow the [quickstart](https://ownside.dev/docs/guides/quickstart) or [browse all integrations](https://ownside.dev/docs/integrations). The [documentation source](docs/index.mdx) lives alongside the packages.
 
+Using Nuxt? Follow the [Nuxt quickstart](https://ownside.dev/docs/frameworks/nuxt/quickstart) to load vendors after consent with `ownside/nuxt` and prevent early prefetching with `ownside/nuxt/config`. Both come with `ownside`.
+
 ### One handler for your vendors
 
 `createOwnside` manages consent for all 72 integrations. Of these, 58 accept events and 53 accept custom events. Call `track()` once to send a validated event to each eligible vendor. The [integration directory](https://ownside.dev/docs/integrations) lists what each vendor accepts. Set `capture: { webVitals: true }` to share Core Web Vitals across compatible providers after measurement consent.

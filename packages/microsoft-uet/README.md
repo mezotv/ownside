@@ -8,7 +8,7 @@ Import `microsoftUet` from `ownside` and add `microsoftUet(options)` to the `ven
 
 After marketing consent, the handler sends Microsoft the initial page address and each single-page route it tracks. **Query strings are included by default.** If your query strings can contain private values, set `removeQueryFromUrls: true` before upgrading or enabling the handler. This keeps the path for route counts. It cannot recall addresses sent earlier.
 
-In an iframe, the handler reports one page load. UET uses the embedding page’s address when available and falls back to the frame’s address otherwise. The handler skips virtual page views for routes inside the frame. UET image requests omit the HTTP `Referer` header.
+In an iframe, the handler reports one page load. UET uses the embedding page’s address when available and falls back to the frame’s address otherwise. The handler skips virtual page views for routes inside the frame. UET omits the HTTP `Referer` header on image requests and consent pings, even if the page allows full referrers.
 
 **Before starting UET, remove `bat_debug` from the address and clear any existing `_uetdbg` session cookie.** If you use Microsoft’s debugger, use a dedicated test ID. UET reads a 13-digit number or lowercase UUID from `bat_debug` at startup, even with `removeQueryFromUrls: true`. It can write the cookie before it processes UET ad-storage consent. Denying ad storage leaves the cookie in place and still allows the startup ID to reach Microsoft as `dbg` on the initial page, later routes and conversions.
 
@@ -67,7 +67,7 @@ Set `errorBeaconLevel` to 1 to report rejected events to Microsoft. A rejected e
 - Each page event includes the page address, referrer, title, language, screen size, load time and a hash of the plugin names. Set `removeQueryFromUrls` to drop query strings. This option leaves URL fragments intact and still allows a valid `bat_debug` value through as `dbg`.
 - The tag stores a session ID (`_uetsid`, one day), a visitor ID (`_uetvid`, 390 days) and ad click IDs (`_uetmsclkid` and `_uetclxid`, 90 days). Set `storeConvTrackCookies: false` to store none of them.
 - A cookie named `_uetmsdns` with the value 1 stops all sending. Use `msDnsCookie` to choose another name.
-- Page hide and page show events use `sendBeacon`, with an image as the fallback. Requests are not retried.
+- Consent, page hide and page show events use `fetch` with `keepalive` and `referrerPolicy: "no-referrer"`. Browsers without keepalive support use an image with the same referrer policy. Requests are not retried.
 
 ## Optional features
 

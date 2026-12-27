@@ -1,5 +1,9 @@
 ## ownside@0.2.0
 
+### Load vendors after consent in Nuxt
+
+Use `createOwnsideRuntime` and `useOwnside` from `ownside/nuxt` to follow consent changes across routes. The `deferOwnside` hook from `ownside/nuxt/config` keeps the configured vendor module out of Nuxt’s server-rendered prefetch hints. See the [Nuxt quickstart](https://ownside.dev/docs/frameworks/nuxt/quickstart).
+
 ### Load Databuddy replay only when you use it
 
 Databuddy now uses lightweight Web Vitals measurements by default when vitals are enabled. With shared capture enabled, it uses the handler’s observer.

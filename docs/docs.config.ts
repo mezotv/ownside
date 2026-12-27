@@ -3,6 +3,7 @@ import { defineDocsConfig } from "leadtype";
 export default defineDocsConfig({
   groups: [
     { slug: "guides", title: "Guides" },
+    { slug: "frameworks", title: "Frameworks" },
     { slug: "integrations", title: "Integrations" },
     { slug: "reference", title: "Shared packages" },
   ],
@@ -12,6 +13,7 @@ export default defineDocsConfig({
         "index",
         "reference/events",
         "guides/quickstart",
+        "frameworks/nuxt/quickstart",
         "guides/consent",
         "guides/migration",
         "guides/verification",

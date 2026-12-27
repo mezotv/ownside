@@ -1,5 +1,6 @@
 import type { Autocapture } from "./autocapture.js";
 import type { FeatureFlags } from "./flags.js";
+import { watchAddress } from "./history.js";
 import type { Feature, Host } from "./host.js";
 import type { DisplayOptions, SurveyDisplay } from "./survey-display.js";
 import { SurveyRules, canShowType } from "./survey-eligibility.js";
@@ -31,6 +32,11 @@ export interface SurveyVisibility {
   disabledReason: string | undefined;
   visible: boolean;
 }
+interface PendingDisplay {
+  id: string;
+  address?: string;
+  timer?: ReturnType<typeof setTimeout>;
+}
 interface MatchListener {
   isActive: boolean;
   last?: string;
@@ -57,11 +63,11 @@ export class Surveys implements Feature {
   readonly #report: SurveyReport;
   readonly #rules: SurveyRules;
   readonly #list: SurveyList;
-  readonly #timers = new Set<ReturnType<typeof setTimeout>>();
+  #stopPendingRoutes: (() => void) | undefined;
   #display: SurveyDisplay | undefined;
   #triggers: SurveyTriggers | undefined;
   #loading: PromiseWithResolvers<void> | undefined;
-  readonly #pendingDisplays = new Set<{ id: string }>();
+  readonly #pendingDisplays = new Set<PendingDisplay>();
   #generation = 0;
   #isEnabled: boolean | undefined;
   #loadError: string | undefined;
@@ -122,7 +128,7 @@ export class Surveys implements Feature {
     this.#triggers?.followSession();
   }
   onReset() {
-    this.#pendingDisplays.clear();
+    this.#cancelDisplays();
     this.#progress.forget();
     this.#triggers?.reset();
     forgetSurveys();
@@ -153,10 +159,6 @@ export class Surveys implements Feature {
     }
     this.#matchListeners = [];
     this.#loadListeners = [];
-    for (const timer of this.#timers) {
-      clearTimeout(timer);
-    }
-    this.#timers.clear();
   }
 
   #cancelLoad() {
@@ -165,7 +167,7 @@ export class Surveys implements Feature {
       this.#triggers = undefined;
     }
     this.#generation += 1;
-    this.#pendingDisplays.clear();
+    this.#cancelDisplays();
     this.#loading?.resolve();
     this.#loading = undefined;
   }
@@ -460,23 +462,63 @@ export class Surveys implements Feature {
     return promise;
   }
 
+  #queueDisplay(id: string, inline: boolean): PendingDisplay {
+    const pending: PendingDisplay = { id };
+    if (inline) {
+      pending.address = location.href;
+      // A route can change and return before the UI import resolves.
+      this.#stopPendingRoutes ??= watchAddress(() => {
+        for (const request of this.#pendingDisplays) {
+          if (request.address && request.address !== location.href) {
+            this.#takeDisplay(request);
+          }
+        }
+      });
+    }
+    this.#pendingDisplays.add(pending);
+    return pending;
+  }
+
+  #takeDisplay(pending: PendingDisplay) {
+    if (!this.#pendingDisplays.delete(pending)) {
+      return false;
+    }
+    clearTimeout(pending.timer);
+    if (!this.#pendingDisplays.size) {
+      this.#stopPendingRoutes?.();
+      this.#stopPendingRoutes = undefined;
+    }
+    return !pending.address || pending.address === location.href;
+  }
+
+  #cancelDisplays(id?: string) {
+    for (const pending of this.#pendingDisplays) {
+      if (id === undefined || pending.id === id) {
+        this.#takeDisplay(pending);
+      }
+    }
+  }
+
   async #deferDisplay(
     given: string | Properties,
+    inline: boolean,
     show: (sameVisitor: SurveyVisitor) => void
   ) {
     const sameVisitor = this.#progress.visitor();
-    const pending = { id: isText(given) ? given : String(given.id) };
-    this.#pendingDisplays.add(pending);
+    const pending = this.#queueDisplay(
+      isText(given) ? given : String(given.id),
+      inline
+    );
     if (
       !(await this.#whenReady()) ||
       !sameVisitor() ||
       !this.#pendingDisplays.has(pending)
     ) {
-      this.#pendingDisplays.delete(pending);
+      this.#takeDisplay(pending);
       return;
     }
     const render = () => {
-      if (this.#pendingDisplays.delete(pending) && sameVisitor()) {
+      if (this.#takeDisplay(pending) && sameVisitor()) {
         show(sameVisitor);
       }
     };
@@ -496,7 +538,7 @@ export class Surveys implements Feature {
     if (this.#loading && !this.#display) {
       const survey = structuredClone(given);
       const saved = structuredClone(properties);
-      void this.#deferDisplay(survey, (sameVisitor) =>
+      void this.#deferDisplay(survey, true, (sameVisitor) =>
         this.#render(survey, selector, saved, sameVisitor)
       );
       return;
@@ -553,18 +595,21 @@ export class Surveys implements Feature {
       render();
       return;
     }
-    const timer = setTimeout(() => {
-      this.#timers.delete(timer);
-      render();
+    const pending = this.#queueDisplay(survey.id, true);
+    pending.timer = setTimeout(() => {
+      if (this.#takeDisplay(pending) && target.isConnected) {
+        render();
+      }
     }, delay * 1000);
-    this.#timers.add(timer);
   }
   /** Show a survey now, whether or not its conditions allow it. */
   displaySurvey(id: string, options: DisplayOptions = {}) {
     if (this.#loading && !this.#display) {
       const saved = structuredClone(options);
-      void this.#deferDisplay(id, (sameVisitor) =>
-        this.#showSurvey(id, saved, sameVisitor)
+      void this.#deferDisplay(
+        id,
+        saved.displayType === "inline",
+        (sameVisitor) => this.#showSurvey(id, saved, sameVisitor)
       );
       return;
     }
@@ -605,11 +650,7 @@ export class Surveys implements Feature {
     }
   }
   cancelPendingSurvey(id: string) {
-    for (const pending of this.#pendingDisplays) {
-      if (pending.id === id) {
-        this.#pendingDisplays.delete(pending);
-      }
-    }
+    this.#cancelDisplays(id);
     this.#display?.cancel(id);
   }
   markSurveyAsSeen(id: string, { iteration }: { iteration?: number } = {}) {

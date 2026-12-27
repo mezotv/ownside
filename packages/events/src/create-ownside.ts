@@ -72,7 +72,7 @@ interface Slot {
    * Consent was not granted at some moment since the last start. A later grant
    * does not undo that.
    */
-  revoked: boolean;
+  revoked: false | "pending" | "refused";
   queue: Waiting[];
   draining: boolean;
   status?: Status;
@@ -93,6 +93,12 @@ const maxWaiting = 100;
 const route = "createOwnside()";
 const isPurpose = (name: string): name is Purpose =>
   name === "marketing" || name === "measurement";
+const readChoice = (choice: Value, snapshot: boolean): Choice | "unknown" =>
+  choice === "granted" ||
+  choice === "denied" ||
+  (snapshot && choice === "pending")
+    ? choice
+    : "unknown";
 const keyOf = ({ marketing, measurement }: Grants) =>
   `${marketing}|${measurement}`;
 
@@ -319,10 +325,13 @@ export const createOwnside = <
     customEvents.set(name, checked);
   };
   /** Anything but a known choice stops the vendors of that purpose. */
-  const choose = (given: Value, isFirst = false) => {
+  const choose = (given: Value) => {
     const next = isFields(given)
       ? given
       : { marketing: undefined, measurement: undefined };
+    // Only a complete snapshot can restore a purpose to pending.
+    const snapshot =
+      Object.hasOwn(next, "marketing") && Object.hasOwn(next, "measurement");
     if (!Object.keys(next).length) {
       report({
         code: "invalid_config",
@@ -341,12 +350,14 @@ export const createOwnside = <
         });
         continue;
       }
-      const known =
-        choice === "granted" ||
-        choice === "denied" ||
-        (isFirst && choice === "pending")
-          ? choice
-          : "unknown";
+      const known = readChoice(choice, snapshot);
+      // Preserve the waiting queue, but never reopen it after a refusal.
+      if (
+        known === "pending" &&
+        (choices[purpose] === "pending" || choices[purpose] === "denied")
+      ) {
+        continue;
+      }
       choices[purpose] = known;
       activity.write(() => ({ choice: known, purpose, type: "consent" }));
       if (known === "unknown") {
@@ -366,7 +377,11 @@ export const createOwnside = <
       }
       for (const slot of slots) {
         if (slot.vendor.purpose === purpose) {
-          slot.revoked = true;
+          // A pause stops the client without erasure. Preserve any earlier
+          // refusal until the running client has completed cleanup.
+          if (slot.revoked !== "refused") {
+            slot.revoked = known === "pending" ? "pending" : "refused";
+          }
           discard(
             slot,
             skip(known === "denied" ? "consent_denied" : "consent_pending")
@@ -432,7 +447,7 @@ export const createOwnside = <
       slot.failure = failure("send_failed", error);
       discard(slot, slot.failure);
       reportFailure(slot.failure, { vendor: slot.vendor.name });
-      close(slot, client, slot.revoked);
+      close(slot, client, slot.revoked === "refused");
     }
   };
   const view = (slot: Slot, page = current) => {
@@ -576,17 +591,19 @@ export const createOwnside = <
   let syncing = false;
   const stopRefused = () => {
     // Detach every refused client before any clean-up runs, because it can call back.
-    const closing: { client: Running; isRefused: boolean; slot: Slot }[] = [];
+    const closing: { client: Running; slot: Slot }[] = [];
     for (const slot of slots) {
       if (slot.client && (disposed || slot.revoked)) {
-        closing.push({ client: slot.client, isRefused: slot.revoked, slot });
+        closing.push({ client: slot.client, slot });
         slot.client = undefined;
       }
     }
     for (const slot of slots) {
       tell(slot);
     }
-    for (const { client, isRefused, slot } of closing) {
+    for (const { client, slot } of closing) {
+      // A sibling's updateConsent or cleanup can turn a pause into a refusal.
+      const isRefused = slot.revoked === "refused";
       const erased = close(slot, client, isRefused);
       if (isRefused) {
         slot.forgotten = erased;
@@ -854,15 +871,12 @@ export const createOwnside = <
     for (const [name, given] of Object.entries(declared)) {
       addEvent(name, given);
     }
-    choose(
-      {
-        marketing: undefined,
-        measurement: undefined,
-        // SAFETY: Every choice is checked before it is used.
-        ...fieldsOf(options.consent as Value),
-      },
-      true
-    );
+    choose({
+      marketing: undefined,
+      measurement: undefined,
+      // SAFETY: Every choice is checked before it is used.
+      ...fieldsOf(options.consent as Value),
+    });
     if (!inBrowser) {
       return;
     }
@@ -899,9 +913,12 @@ export const createOwnside = <
   return {
     /**
      * Update the visitor's choices. A refusal clears the waiting queue and
-     * requests each affected client’s own withdrawal and cleanup.
+     * requests each affected client’s own withdrawal and cleanup. Pass a
+     * full snapshot to pause a pending purpose without erasing its identity.
      */
-    consent(next: Partial<Record<Purpose, "granted" | "denied">>) {
+    consent(
+      next: ConsentChoices | Partial<Record<Purpose, "granted" | "denied">>
+    ) {
       if (disposed) {
         return;
       }

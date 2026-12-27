@@ -58,6 +58,13 @@ const checkArchive = (file: string) => {
     for (const page of [
       "AGENTS.md",
       "docs/index.md",
+      "docs/frameworks/nuxt/quickstart.md",
+      ...Object.values(ownside.exports).flatMap((entry) => [
+        entry.import.slice(2),
+        entry.types.slice(2),
+      ]),
+      "dist/nuxt/runtime.js",
+      "dist/nuxt/runtime.d.ts",
       "docs/guides/quickstart.md",
       "docs/reference/events.md",
       ...vendors.map(

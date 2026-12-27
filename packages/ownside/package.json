@@ -208,6 +208,14 @@
       "types": "./dist/mixpanel.d.ts",
       "import": "./dist/mixpanel.js"
     },
+    "./nuxt": {
+      "types": "./dist/nuxt/index.d.ts",
+      "import": "./dist/nuxt/index.js"
+    },
+    "./nuxt/config": {
+      "types": "./dist/nuxt/config.d.ts",
+      "import": "./dist/nuxt/config.js"
+    },
     "./one-dollar-stats": {
       "types": "./dist/one-dollar-stats.d.ts",
       "import": "./dist/one-dollar-stats.js"
@@ -403,5 +411,16 @@
     "@ownside/wisepops": "workspace:^",
     "@ownside/x": "workspace:^",
     "@ownside/zendesk": "workspace:^"
+  },
+  "devDependencies": {
+    "vue": "3.5.39"
+  },
+  "peerDependencies": {
+    "vue": "^3.5.0"
+  },
+  "peerDependenciesMeta": {
+    "vue": {
+      "optional": true
+    }
   }
 }

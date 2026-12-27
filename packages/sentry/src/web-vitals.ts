@@ -273,7 +273,7 @@ export const webVitalsIntegration = (
             (metric) => {
               if (subscribing) {
                 queueMicrotask(() => {
-                  if (!hub.signal.aborted) {
+                  if (!hub.signal.aborted && hub.client === client) {
                     route(metric);
                   }
                 });
