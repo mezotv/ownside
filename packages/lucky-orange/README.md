@@ -2,12 +2,18 @@
 
 An experimental, independent implementation of the [Lucky Orange](https://help.luckyorange.com/) tag, with events, session recordings, behavior signals, live view, chat, surveys, announcements and invites. Bundle the ESM package with your application. It loads no remote code.
 
+## Use the event handler
+
+Import `luckyOrange` from `ownside` and add `luckyOrange(options)` to the `vendors` array in [`createOwnside`](https://ownside.dev/docs/reference/events). Use the client options below and set consent on the handler. This integration starts with **measurement** consent. All five standard events keep their names. Declared custom events are included.
+
+Set `capture.webVitals` to `true` on the handler. Lucky Orange uses shared readings only when the site records the visit.
+
 ## Typed client
 
 ```ts
-import { luckyOrange } from "@ownside/lucky-orange";
+import { createLuckyOrange } from "@ownside/lucky-orange";
 
-const orange = luckyOrange({ siteId: "a1b2c3d4", consent: false });
+const orange = createLuckyOrange({ siteId: "a1b2c3d4", consent: false });
 orange.consent(true);
 orange.identify("customer-42", { name: "Ann", plan: "pro" });
 orange.track("Signup", { plan: "pro", revenue: 12.5 });
@@ -53,7 +59,7 @@ Both use a message server that expects the same secret from every visitor. Lucky
 To find the secret, open a page that still runs the original tag of a site with live view or chat. In the network panel of the browser, select the WebSocket connection to `realtime.luckyorange.com` and look at the first message that the page sends. It is an MQTT `CONNECT` packet, and the secret is its last text, after the visitor ID. If live view stops working, look again, because Lucky Orange can change it.
 
 ```ts
-luckyOrange({ siteId: "a1b2c3d4", realtimeSecret: mySecret });
+createLuckyOrange({ siteId: "a1b2c3d4", realtimeSecret: mySecret });
 ```
 
 The messenger has a design, icons and texts of its own in a frame. It follows the colors, position, office hours, away message, questions and rules of the account.

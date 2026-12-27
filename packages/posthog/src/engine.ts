@@ -116,7 +116,7 @@ export class Engine implements PropertySource {
   #sessionNames = new Set<string>();
   #sentSetOnce = false;
   #settingsRequested = false;
-  #settingsPending = false;
+  #settingsPending: PromiseWithResolvers<void> | undefined;
   #settled = false;
   #replayDetailsSent = 0;
   #leaving = false;
@@ -209,6 +209,7 @@ export class Engine implements PropertySource {
     }
     this.#dropInvalidIdentity();
     this.flags = new FeatureFlags(this, {
+      beforeFlags: () => this.#beforeFlags(),
       disabled: () => this.config.advanced_disable_flags || !this.capturing,
       initialProperties: () => this.#visit.initial(),
       measure: (...sample) => this.recordTiming?.(...sample),
@@ -362,7 +363,9 @@ export class Engine implements PropertySource {
     this.views = this.#createViews();
     this.#stopVisit?.();
     this.session?.dispose();
-    this.session = new Session(this.config, this.persistence);
+    this.session = new Session(this.config, this.persistence, () =>
+      this.#limiter.flush()
+    );
     const stopVisit = this.#visit.follow(this.session);
     const stopNames = this.session.onChange((_id, _windowId, change) => {
       if (
@@ -469,6 +472,14 @@ export class Engine implements PropertySource {
       });
     }
   }
+  /** Explicit writes follow the current cookie, even after replacement or deletion. */
+  prepareRegistration() {
+    if (this.persistence.reconcileRegistration()) {
+      this.ensureId();
+      this.adoptReplacedIdentity();
+    }
+  }
+
   /** Follow a visitor that another subdomain changed. */
   #adoptIdentity(reload = true) {
     this.persistence.syncCookie();
@@ -536,9 +547,14 @@ export class Engine implements PropertySource {
       return;
     }
     this.#settingsRequested = true;
-    this.#settingsPending = true;
+    const pending: PromiseWithResolvers<void> = Promise.withResolvers();
+    this.#settingsPending = pending;
     loadSettings(this, (settings) => {
-      this.#settingsPending = false;
+      if (pending !== this.#settingsPending) {
+        return;
+      }
+      pending.resolve();
+      this.#settingsPending = undefined;
       this.#settled = true;
       this.#applySettings(settings);
       if (
@@ -548,6 +564,14 @@ export class Engine implements PropertySource {
         this.flags.ensureFlagsLoaded();
       }
     });
+  }
+  #beforeFlags() {
+    if (this.#settingsPending) {
+      return [this.#settingsPending.promise];
+    }
+    return this.features.flatMap(({ beforeFlags }) =>
+      beforeFlags ? [beforeFlags] : []
+    );
   }
   #applySettings(settings: Properties | undefined) {
     this.settings = settings;
@@ -580,6 +604,9 @@ export class Engine implements PropertySource {
 
   #observePage() {
     const { signal } = this;
+    window.addEventListener("beforeunload", () => this.#limiter.flush(), {
+      signal,
+    });
     window.addEventListener("pagehide", () => this.#onLeave(), { signal });
     window.addEventListener(
       "pageshow",
@@ -626,6 +653,7 @@ export class Engine implements PropertySource {
     for (const feature of this.features) {
       feature.onLeft?.();
     }
+    this.#limiter.flush();
     if (batches) {
       this.#queue.unload();
       this.retries.unload();
@@ -1088,11 +1116,13 @@ export class Engine implements PropertySource {
       this.retries.forgetStored();
     }
     if (!this.capturing) {
+      this.#limiter.dispose();
       this.#sender.cancel();
       this.#queue.clear();
       this.retries.clear();
       this.#settingsRequested = this.settings !== undefined;
-      this.#settingsPending = false;
+      this.#settingsPending?.resolve();
+      this.#settingsPending = undefined;
       this.flags.discard();
       for (const feature of this.features) {
         feature.discard?.();
@@ -1182,11 +1212,15 @@ export class Engine implements PropertySource {
     this.#queue.flush();
   }
   unload() {
+    this.#limiter.flush();
     this.#queue.unload();
     this.retries.unload();
   }
   /** Stop everything. Requests that already started may finish if `finish` is set. */
   dispose(finish = false) {
+    this.#settingsPending?.resolve();
+    this.#settingsPending = undefined;
+    this.#limiter.flush();
     for (const feature of this.features.toReversed()) {
       feature.dispose?.();
     }

@@ -1,3 +1,5 @@
+import { observeVitals } from "@ownside/core/vitals";
+
 import type { Client } from "./client.js";
 import type { Pattern } from "./detail.js";
 import type { ReplayEngine } from "./replay-engine.js";
@@ -11,6 +13,7 @@ import { Tracer } from "./tracer.js";
  * puts the page back as it was.
  */
 export class Hub {
+  measureVitals = observeVitals;
   readonly globalScope = new Scope();
   readonly isolationScope = new Scope();
   readonly tracer = new Tracer(this);

@@ -144,7 +144,7 @@ const createClient = (options: PromptwatchOptions) => {
 export type PromptwatchClient = ReturnType<typeof createClient>;
 
 /** Start Promptwatch without adding anything to the page's globals. */
-export const promptwatchAnalytics = ({
+export const createPromptwatch = ({
   consent = true,
   ...options
 }: ClientOptions): PromptwatchClient => {
@@ -203,7 +203,7 @@ export const installPromptwatch = (options: Partial<ClientOptions> = {}) => {
       throw new Error("Promptwatch is already installed");
     }
     const config = readConfig(host.pwcConfig);
-    const client = promptwatchAnalytics({
+    const client = createPromptwatch({
       projectId: "",
       ...config,
       ...options,

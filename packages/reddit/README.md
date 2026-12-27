@@ -2,12 +2,20 @@
 
 A browser-only implementation of Reddit Pixel. Bundle the package with your application and remove the remote `pixel.js` loader. The event code runs locally and sends events directly to Reddit.
 
+## Use the event handler
+
+Import `reddit` from `ownside` and add `reddit(options)` to the `vendors` array in [`createOwnside`](https://ownside.dev/docs/reference/events). Use the client options below and set consent on the handler. This integration starts with **marketing** consent.
+
+`purchase` becomes `Purchase`. `add_to_cart` becomes `AddToCart`. `generate_lead` becomes `Lead`. `sign_up` becomes `SignUp`. The handler forwards page views. For custom events, include `shareWith: ["reddit"]` in the declaration.
+
+The pixel receives `begin_checkout` as a custom event. For other custom events it receives the name and conversion ID.
+
 ## Typed client
 
 ```ts
-import { redditPixel } from "@ownside/reddit";
+import { createRedditPixel } from "@ownside/reddit";
 
-const pixel = redditPixel({
+const pixel = createRedditPixel({
   pixelId: "a2_example",
   consent: false,
   rules: [
@@ -66,7 +74,7 @@ Installation drains `rdt.callQueue` once and attaches `rdt.sendEvent`. Omit the 
 ```ts
 const form = document.querySelector("form#signup");
 if (form) {
-  const client = redditPixel({
+  const client = createRedditPixel({
     pixelId: "a2_example",
     consent: false,
     matchingScope: form,

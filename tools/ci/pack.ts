@@ -6,6 +6,11 @@ import paths from "node:path";
 
 import ownside from "../../packages/ownside/package.json" with { type: "json" };
 
+/** The shared event handler is no vendor, so it has a reference page instead. */
+const vendors = Object.keys(ownside.dependencies).filter(
+  (name) => name !== "@ownside/events"
+);
+
 interface PackedManifest {
   name: string;
   version: string;
@@ -53,10 +58,17 @@ const checkArchive = (file: string) => {
     for (const page of [
       "AGENTS.md",
       "docs/index.md",
+      "docs/frameworks/nuxt/quickstart.md",
+      ...Object.values(ownside.exports).flatMap((entry) => [
+        entry.import.slice(2),
+        entry.types.slice(2),
+      ]),
+      "dist/nuxt/runtime.js",
+      "dist/nuxt/runtime.d.ts",
       "docs/guides/quickstart.md",
-      ...Object.keys(ownside.dependencies).map(
-        (dependency) =>
-          `docs/integrations/${dependency.slice("@ownside/".length)}.md`
+      "docs/reference/events.md",
+      ...vendors.map(
+        (vendor) => `docs/integrations/${vendor.slice("@ownside/".length)}.md`
       ),
     ]) {
       assert.ok(files.has(`package/${page}`), `Missing ${page} in ownside`);

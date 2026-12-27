@@ -751,7 +751,7 @@ export class Uet {
       ...fields,
       ...this.consent.fields(),
     ]);
-    this.beacons?.ping(requestUrl(this.endpoint("actionp"), wire));
+    void this.beacons?.ping(requestUrl(this.endpoint("actionp"), wire));
   }
 
   private pingConsent(source: string) {

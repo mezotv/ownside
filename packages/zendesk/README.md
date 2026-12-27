@@ -2,14 +2,18 @@
 
 An experimental, independent implementation of the [Zendesk messaging Web Widget](https://developer.zendesk.com/api-reference/widget-messaging/introduction/). Bundle the ESM package with your application. It loads no Zendesk scripts. The account's configuration, messages and pictures are fetched as data.
 
+## Use the event handler
+
+Import `zendesk` from `ownside` and add `zendesk(options)` to the `vendors` array in [`createOwnside`](https://ownside.dev/docs/reference/events). Use the client options below and set consent on the handler. This integration starts with **marketing** consent. The handler manages startup, withdrawal and disposal. It skips named events and page views.
+
 ## Typed client
 
 Create the client in a browser after the visitor agrees.
 
 ```ts
-import { zendeskMessenger } from "@ownside/zendesk";
+import { createZendesk } from "@ownside/zendesk";
 
-const messenger = zendeskMessenger({ key: "key-from-your-snippet" });
+const messenger = createZendesk({ key: "key-from-your-snippet" });
 await messenger.login(async () => {
   const response = await fetch("/zendesk-token");
   return await response.text();

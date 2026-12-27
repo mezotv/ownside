@@ -2,21 +2,32 @@
 
 An experimental, independent implementation of the [RB2B](https://www.rb2b.com/) visitor identification script. Bundle the ESM package with your application. It loads no remote code. Visits go to RB2B's API gateway on `execute-api.us-west-2.amazonaws.com`.
 
+## Use the event handler
+
+Import `rb2b` from `ownside` and add `rb2b(options)` to the `vendors` array in [`createOwnside`](https://ownside.dev/docs/reference/events). Use the client options below and set consent on the handler. This integration starts with **marketing** consent. The handler manages startup, withdrawal and disposal. It skips named events and page views.
+
 ## Typed client
 
 RB2B connects visitors with people and companies. Create the client after the visitor grants permission.
 
 ```ts
-import { liveIntent } from "@ownside/liveintent";
-import { rb2b } from "@ownside/rb2b";
+import { createLiveIntent } from "@ownside/liveintent";
+import { createRb2b } from "@ownside/rb2b";
 
-const client = rb2b({
+const client = createRb2b({
   accountKey: "YOUR_ACCOUNT_KEY",
   geography: { ipApiKey: "KEY_FROM_YOUR_SCRIPT" },
-  identity: { alocdn: true, liveIntent, usBrowserSpeed: true },
+  identity: {
+    alocdn: true,
+    liveIntent: (options) =>
+      createLiveIntent({ ...options, appId: "YOUR_LIVEINTENT_APP_ID" }),
+    usBrowserSpeed: true,
+  },
 });
 client.assignIdentity("customer-42");
 ```
+
+Replace `YOUR_LIVEINTENT_APP_ID` with your LiveIntent app ID. Omit `liveIntent` to skip that lookup.
 
 The client waits three seconds, finds the visitor's location, asks the chosen partners, and sends one visit. The visit leaves no sooner than six seconds after that wait. `collect()` sends that visit as soon as the location is known. `flush()` waits for running requests, not for timers. `dispose()` removes the timers.
 

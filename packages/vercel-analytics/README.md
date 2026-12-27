@@ -2,14 +2,22 @@
 
 An experimental, independent implementation of the [Vercel Web Analytics](https://vercel.com/docs/analytics) script. Bundle the ESM package with your application. It posts page views and events to your Vercel deployment and loads no remote code, including for feature flags.
 
+## Use the event handler
+
+Import `vercelAnalytics` from `ownside` and add `vercelAnalytics(options)` to the `vendors` array in [`createOwnside`](https://ownside.dev/docs/reference/events). Use the client options below and set consent on the handler. This integration starts with **measurement** consent. All five standard events keep their names. The handler forwards page views. Declared custom events are included.
+
+The handler turns off automatic views and calls `pageview()` for you. Events carry scalar fields such as `value`, `currency` and `order_id`. Vercel Web Analytics cannot take the nested `items` list.
+
+Set `capture.webVitals` to `true` on the handler. Web Analytics receives shared measurements as named events. Add `vercelSpeedInsights()` for the native Speed Insights dashboard.
+
 ## Typed client
 
 The client reports the current page when it starts, then each `pushState` and `popstate` navigation to another path.
 
 ```ts
-import { vercelAnalytics } from "@ownside/vercel-analytics";
+import { createVercelAnalytics } from "@ownside/vercel-analytics";
 
-const analytics = vercelAnalytics();
+const analytics = createVercelAnalytics();
 analytics.track("signup", { plan: "pro", seats: 3 });
 analytics.identify("user-1", { plan: "pro" });
 analytics.group("team-1");

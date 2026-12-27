@@ -19,7 +19,7 @@ export interface EloquaOptions extends Hooks {
   consent?: boolean;
 }
 
-export const eloquaTracking = (options: EloquaOptions) => {
+export const createEloquaTracking = (options: EloquaOptions) => {
   const siteId = String(options.siteId).trim();
   if (!siteId) {
     throw new TypeError("Expected an Eloqua site ID");

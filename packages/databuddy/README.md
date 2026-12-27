@@ -2,14 +2,20 @@
 
 An experimental, independent implementation of the [Databuddy](https://www.databuddy.cc/) tracking script. Bundle the ESM package with your application. It sends events directly to Databuddy, or to the address in `apiUrl`, and loads no remote code.
 
+## Use the event handler
+
+Import `databuddy` from `ownside` and add `databuddy(options)` to the `vendors` array in [`createOwnside`](https://ownside.dev/docs/reference/events). Use the client options below and set consent on the handler. This integration starts with **measurement** consent. All five standard events keep their names. Declared custom events are included.
+
+Set `capture.webVitals` to `true` on the handler. Databuddy uses shared readings for its native metrics. It also measures frame rate. Other summaries use their event names.
+
 ## Typed client
 
 The client reports the current page, each navigation, and how long and how actively each page was used.
 
 ```ts
-import { databuddyAnalytics } from "@ownside/databuddy";
+import { createDatabuddy } from "@ownside/databuddy";
 
-const client = databuddyAnalytics({ clientId: "your-client-id" });
+const client = createDatabuddy({ clientId: "your-client-id" });
 client.track("signup", { plan: "pro", seats: 3 });
 client.identify("user-1", { plan: "pro" });
 client.setGroupTraits("company", "acme", { size: 40 });
@@ -19,13 +25,25 @@ Events wait up to five seconds and leave in batches. `flush()` sends them now, a
 
 ## Existing snippets
 
-Remove the remote script and call the installer once. It exposes `window.databuddy` and `window.db` with the methods of the original, `window.databuddyOptOut()` and `window.databuddyOptIn()`, and `window.databuddyReplay` when `replay` is set. Installing again returns the current client.
+Remove the remote script and call the installer once. It exposes `window.databuddy` and `window.db` with the methods of the original, `window.databuddyOptOut()` and `window.databuddyOptIn()`, and `window.databuddyReplay` when `replay()` from `@ownside/databuddy/replay` is passed. Installing again returns the current client.
 
 ```ts
 import { installDatabuddy } from "@ownside/databuddy";
 
 installDatabuddy({ clientId: "your-client-id", trackWebVitals: true });
 window.databuddy.track("signup", { plan: "pro" });
+```
+
+To record sessions, import `replay` from `@ownside/databuddy/replay` (or `ownside/databuddy/replay`) and pass it in:
+
+```ts
+import { installDatabuddy } from "@ownside/databuddy";
+import { replay } from "@ownside/databuddy/replay";
+
+installDatabuddy({
+  clientId: "your-client-id",
+  replay: replay({ maskText: false }),
+});
 ```
 
 Each `data-*` attribute of the script becomes the option with the same name in camel case, so `data-track-web-vitals` is `trackWebVitals`. The installer also reads `window.databuddyConfig`. Its own options win.
@@ -37,7 +55,7 @@ Each `data-*` attribute of the script becomes the option with the same name in c
 | `trackAttributes` | `false` | Report clicks on elements with `data-track` |
 | `trackInteractions` | `true` | Count clicks, keys, copies, scrolling and form use |
 | `trackHashChanges` | `false` | Treat the fragment as part of the page |
-| `replay` | `false` | Record sessions. Accepts `maskText` and `recordIframes` |
+| `replay` | None | Record sessions. Pass `replay({ maskText, recordIframes })` from `@ownside/databuddy/replay` |
 | `identifyFrom` | None | Identify the user of `better-auth`, `next-auth`, `clerk`, `supabase` or `workos`. WorkOS also needs `getWorkOSUser` |
 | `linkDomains`, `cleanUrl` | None, `true` | Pass the visitor on to your other domains, and remove the IDs from the address on arrival |
 | `maskPatterns`, `skipPatterns`, `stripParams` | None | Replace parts of paths, skip pages and leave out fields |
@@ -81,6 +99,7 @@ Known differences:
 - `consent(false)` does not send a deletion request. Use `optOut()` for that.
 - Events in an open unload request do not return to the queue when that request fails after tracking was turned off. The original can send them again if tracking is allowed later.
 - The code for sign-in providers is part of the package. The original loads it separately, so its first events can leave later.
+- Session replay lives in `@ownside/databuddy/replay` (or `ownside/databuddy/replay`) so applications that do not record sessions do not bundle the recorder.
 - Recording uses [`@ownside/replay`](https://ownside.dev/docs/reference/replay) with these differences:
   - Frames from other origins are not recorded, and `databuddyReplay.frameInput` is missing. The original can join them when they run Databuddy too.
   - A replaced text node is recorded as a removal and an addition. The original records a changed text.

@@ -20,7 +20,10 @@ export interface PropertyOptions {
 export type SessionFormat = "all" | "id" | "url" | "url.now";
 
 /** Record sessions and events for one Fullstory organization. */
-export const fullStory = ({ consent = true, ...options }: FullStoryOptions) => {
+export const createFullStory = ({
+  consent = true,
+  ...options
+}: FullStoryOptions) => {
   const client = createClient(options);
   const run = (name: string, argument?: Value) => {
     client.run([name, argument, undefined, undefined, undefined, 2]);
@@ -99,7 +102,7 @@ export const fullStory = ({ consent = true, ...options }: FullStoryOptions) => {
       }),
   };
 };
-export type FullStory = ReturnType<typeof fullStory>;
+export type FullStory = ReturnType<typeof createFullStory>;
 
 const installations = createRegistry<
   Globals,

@@ -61,7 +61,7 @@ const hasOptedOut = ({ cookies }: Engine) =>
   location.hash.includes("_cs_optout");
 
 /** The methods of `window.heap`. They work without the object they belong to. */
-export const createHeap = (options: EngineOptions) => {
+export const createHeapApi = (options: EngineOptions) => {
   const engine = new Engine(options);
   const { logger } = engine;
   const early: { name: string; task: Task }[] = [];

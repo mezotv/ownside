@@ -1,4 +1,5 @@
 import { quietly } from "@ownside/core/async";
+import { accountClaims } from "@ownside/events/accounts";
 
 import {
   cookielessId,
@@ -34,7 +35,7 @@ import type {
 import { stored } from "./property-names.js";
 import { runCalls } from "./queue-stub.js";
 import type { Entry } from "./queue-stub.js";
-import type { Override } from "./replay-triggers.js";
+import type { Override } from "./replay-start.js";
 import type { Replay } from "./replay.js";
 import { connectSegment } from "./segment.js";
 import { createSentryProcessor } from "./sentry.js";
@@ -172,9 +173,18 @@ export class PostHog {
     },
   };
 
+  /** The page's call that made this client. Without it, no account is claimed. */
+  readonly #route: string | undefined;
+  readonly #claims: ReturnType<typeof accountClaims> | undefined;
+
   /** Pass `consent: false` to keep every client that starts here waiting. */
-  constructor({ consent = true }: { consent?: boolean } = {}) {
+  constructor({
+    consent = true,
+    route,
+  }: { consent?: boolean; route?: string | undefined } = {}) {
     this.#waits = !consent;
+    this.#route = route;
+    this.#claims = route === undefined ? undefined : accountClaims(route);
   }
 
   /** Record numbers that PostHog charts over time. */
@@ -238,7 +248,10 @@ export class PostHog {
       if (existing) {
         return existing;
       }
-      const client = new PostHog({ consent: !this.#waits });
+      const client = new PostHog({
+        consent: !this.#waits,
+        route: this.#route,
+      });
       client.#decision = this.#decision;
       this.#named.set(name, client);
       if (!(name in this)) {
@@ -261,6 +274,15 @@ export class PostHog {
       this.#engine.log.problem(
         "PostHog is already initialized. This call has no effect."
       );
+      return this;
+    }
+    // A listener of the claim can close this client or start it itself.
+    if (this.#claims?.add(`posthog:${project}`) === false) {
+      return this;
+    }
+    // It can also start this client for another project.
+    if (this.__loaded) {
+      this.#claims?.drop(`posthog:${project}`);
       return this;
     }
     const engine = new Engine(
@@ -348,12 +370,16 @@ export class PostHog {
     return this.#with((engine) => engine.capture(event, properties, options));
   }
   register(values: Properties, days?: number) {
-    this.#with(({ persistence }) => persistence.register(values, days));
+    this.#with((engine) => {
+      engine.prepareRegistration();
+      engine.persistence.register(values, days);
+    });
   }
   register_once(values: Properties, placeholder?: Value, days?: number) {
-    this.#with(({ persistence }) =>
-      persistence.registerOnce(values, placeholder, days)
-    );
+    this.#with((engine) => {
+      engine.prepareRegistration();
+      engine.persistence.registerOnce(values, placeholder, days);
+    });
   }
   register_for_session(values: Properties) {
     this.#with((engine) => engine.registerForSession(values));
@@ -363,6 +389,13 @@ export class PostHog {
   }
   unregister_for_session(name: string) {
     this.#with((engine) => engine.unregisterForSession(name));
+  }
+  /** Internal. Change stored values. Those that become undefined are removed. */
+  rewriteStored(change: (value: Value, name: string) => Value) {
+    this.#with(({ persistence, sessionStore }) => {
+      persistence.rewrite(change);
+      sessionStore.rewrite(change);
+    });
   }
   get_property(name: string): Value {
     return this.#engine?.persistence.get(name);
@@ -899,6 +932,7 @@ export class PostHog {
     this.#close(false);
   }
   #close(finish: boolean) {
+    this.#claims?.release();
     this.#engine?.dispose(finish);
     this.#conversations = undefined;
     this.#engine = undefined;

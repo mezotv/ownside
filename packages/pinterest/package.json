@@ -1,6 +1,6 @@
 {
   "name": "@ownside/pinterest",
-  "version": "0.0.1",
+  "version": "0.2.0",
   "description": "Local TypeScript implementation of Pinterest Tag",
   "homepage": "https://ownside.dev",
   "license": "MIT",

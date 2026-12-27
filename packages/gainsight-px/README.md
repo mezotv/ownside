@@ -2,14 +2,18 @@
 
 An experimental, independent implementation of the [Gainsight PX web SDK](https://support.gainsight.com/PX), version 0.61.20. It covers events, identities, feature rules, dialogs, sliders, guides, hotspots, surveys, badges, the Knowledge Center, content search, member login, session recording, and pages with frames. Bundle the ESM package with your application. It loads no remote code.
 
+## Use the event handler
+
+Import `gainsightPx` from `ownside` and add `gainsightPx(options)` to the `vendors` array in [`createOwnside`](https://ownside.dev/docs/reference/events). Use the client options below and set consent on the handler. This integration starts with **marketing** consent. All five standard events keep their names. The handler forwards page views. For custom events, include `shareWith: ["gainsight-px"]` in the declaration.
+
 ## Typed client
 
 Create the client after the visitor grants permission, or pass `consent: false` and grant it later. Creating a client adds nothing to `window.aptrinsic`.
 
 ```ts
-import { gainsightPx } from "@ownside/gainsight-px";
+import { createGainsightPx } from "@ownside/gainsight-px";
 
-const px = gainsightPx({ productKey: "AP-XXXXXXXXXXXX-2" });
+const px = createGainsightPx({ productKey: "AP-XXXXXXXXXXXX-2" });
 px.identify({ id: "user-1", email: "ada@example.com" }, { id: "account-1" });
 px.track("Order Completed", { total: 42.5 });
 await px.flush();

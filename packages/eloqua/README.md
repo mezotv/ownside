@@ -2,14 +2,18 @@
 
 An experimental, independent implementation of the [Oracle Eloqua asynchronous tracking scripts](https://docs.oracle.com/en/cloud/saas/marketing/eloqua-user/Help/EloquaAsynchronousTrackingScripts/EloquaAsynchronousTrackingScripts.htm). Bundle the ESM package with your application. The client sends requests to `https://s<site-id>.t.eloqua.com/visitor/v200/svrGP`, or to your own tracking hostname. It loads no remote code.
 
+## Use the event handler
+
+Import `eloqua` from `ownside` and add `eloqua(options)` to the `vendors` array in [`createOwnside`](https://ownside.dev/docs/reference/events). Use the client options below and set consent on the handler. This integration starts with **marketing** consent. The handler forwards page views and skips named events.
+
 ## Typed client
 
 Create the client after the visitor grants permission. Call `pageView()` for each page.
 
 ```ts
-import { eloquaTracking } from "@ownside/eloqua";
+import { createEloquaTracking } from "@ownside/eloqua";
 
-const eloqua = eloquaTracking({
+const eloqua = createEloquaTracking({
   siteId: "1973398186",
   firstPartyCookieDomain: "tracking.example.com",
 });

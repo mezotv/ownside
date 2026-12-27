@@ -2,14 +2,18 @@
 
 An experimental, independent implementation of the [Ahrefs Web Analytics](https://ahrefs.com/web-analytics) script. Bundle the ESM package with your application. It posts directly to `https://analytics.ahrefs.com/api/event` and loads no remote code or settings.
 
+## Use the event handler
+
+Import `ahrefs` from `ownside` and add `ahrefs(options)` to the `vendors` array in [`createOwnside`](https://ownside.dev/docs/reference/events). Use the client options below and set consent on the handler. This integration starts with **measurement** consent. All five standard events keep their names. The handler forwards page views. Declared custom events are included.
+
 ## Typed client
 
 The client reports the current page when it starts, then each `pushState` and `popstate` navigation.
 
 ```ts
-import { ahrefsAnalytics } from "@ownside/ahrefs";
+import { createAhrefs } from "@ownside/ahrefs";
 
-const analytics = ahrefsAnalytics({ key: "YOUR_PROJECT_KEY" });
+const analytics = createAhrefs({ key: "YOUR_PROJECT_KEY" });
 analytics.sendEvent("Signup", { props: { plan: "pro" } });
 await analytics.flush();
 ```

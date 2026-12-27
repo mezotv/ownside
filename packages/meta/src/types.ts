@@ -127,6 +127,8 @@ export interface MetaOptions {
   consent?: "grant" | "revoke";
   firstPartyCookies?: boolean;
   disablePushState?: boolean;
+  /** Send with requests that outlive the page, in place of images. */
+  keepalive?: boolean;
 }
 export interface ClientOptions extends MetaOptions {
   pixelId: string;

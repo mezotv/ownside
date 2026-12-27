@@ -2,14 +2,18 @@
 
 An experimental, independent implementation of the [Statable](https://statable.com/) script. Bundle the ESM package with your application. It sends events directly to `https://statable.com/api/event` and loads no remote code.
 
+## Use the event handler
+
+Import `statable` from `ownside` and add `statable(options)` to the `vendors` array in [`createOwnside`](https://ownside.dev/docs/reference/events). Use the client options below and set consent on the handler. This integration starts with **measurement** consent. All five standard events keep their names. Declared custom events are included.
+
 ## Typed client
 
 The client reports the current page when it starts, then each navigation to another path. It also reports how long the visitor stayed and how far they scrolled.
 
 ```ts
-import { statableAnalytics } from "@ownside/statable";
+import { createStatable } from "@ownside/statable";
 
-const statable = statableAnalytics({ siteId: 123456789 });
+const statable = createStatable({ siteId: 123456789 });
 statable.event("signup", { plan: "pro", seats: 3 });
 ```
 

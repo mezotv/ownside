@@ -7,7 +7,7 @@ import { forgetStored } from "./forget.js";
 import type { Identify } from "./identify.js";
 import type { AmplitudeOptions } from "./options.js";
 
-export { Amplitude } from "./amplitude.js";
+export type { Amplitude } from "./amplitude.js";
 export type {
   AmplitudeEvent,
   EventOptions,
@@ -47,7 +47,7 @@ export interface AmplitudeClientOptions extends AmplitudeOptions {
 }
 
 /** Create an Amplitude client without adding anything to `window.amplitude`. */
-export const amplitude = ({
+export const createAmplitude = ({
   apiKey,
   consent = true,
   diagnosticsSampleRate = 0,
@@ -105,4 +105,4 @@ export const amplitude = ({
   gate.consent(consent);
   return handle;
 };
-export type AmplitudeClient = ReturnType<typeof amplitude>;
+export type AmplitudeClient = ReturnType<typeof createAmplitude>;

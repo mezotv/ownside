@@ -23,7 +23,7 @@ export interface LiveIntentOptions extends LiveIntentConfig {
 }
 
 /** Send events and resolve identities without adding `liQ` or `liQHub` to the page. */
-export const liveIntent = ({ consent, ...config }: LiveIntentOptions) => {
+export const createLiveIntent = ({ consent, ...config }: LiveIntentOptions) => {
   if (!config.appId?.trim()) {
     throw new TypeError("Expected a LiveIntent account ID");
   }
@@ -75,7 +75,7 @@ export const liveIntent = ({ consent, ...config }: LiveIntentOptions) => {
     },
   };
 };
-export type LiveIntentClient = ReturnType<typeof liveIntent>;
+export type LiveIntentClient = ReturnType<typeof createLiveIntent>;
 
 export interface InstallOptions {
   /** Settings of the account. Defaults to `window.LI`. */

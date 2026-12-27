@@ -349,7 +349,7 @@ const start = (client: RevnuClient, { consent = true }: RevnuOptions) =>
   client.consent(consent === false ? "pending" : consent);
 
 /** Start Revnu without adding anything to the page's globals. */
-export const revnu = (options: RevnuOptions): RevnuClient => {
+export const createRevnu = (options: RevnuOptions): RevnuClient => {
   const client = createClient(options);
   start(client, options);
   return client;

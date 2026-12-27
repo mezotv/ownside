@@ -2,12 +2,18 @@
 
 An experimental, independent implementation of [Microsoft Clarity](https://learn.microsoft.com/en-us/clarity/), which records sessions, heatmaps and page insights. Bundle the ESM package with your application. The client sends events to `https://q.clarity.ms/collect` and loads no remote code.
 
+## Use the event handler
+
+Import `clarity` from `ownside` and add `clarity(options)` to the `vendors` array in [`createOwnside`](https://ownside.dev/docs/reference/events). Use the client options below and set consent on the handler. This integration starts with **measurement** consent. All five standard events keep their names. Declared custom events are included.
+
+The event API receives the name only. Declared fields stay out of this call.
+
 ## Typed client
 
 ```ts
-import { clarity } from "@ownside/clarity";
+import { createClarity } from "@ownside/clarity";
 
-const recorder = clarity({ projectId: "abcdefghij", mask: [".account"] });
+const recorder = createClarity({ projectId: "abcdefghij", mask: [".account"] });
 recorder.event("signup");
 recorder.set("plan", "pro");
 await recorder.identify("customer-42");

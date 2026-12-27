@@ -1,8 +1,16 @@
-import type { SoftNavigationEntry, VitalEntry } from "./vitals-entries.js";
+import type {
+  AnimationFrameEntry,
+  EventEntry,
+  LargestPaintEntry,
+  LayoutShiftEntry,
+  SoftNavigationEntry,
+  VitalEntry,
+} from "./vitals-entries.js";
 import type {
   Gauge,
-  GaugeOptions,
+  MetricAttributor,
   MetricName,
+  MetricRating,
   Visit,
 } from "./vitals-metrics.js";
 import type { Schedule, Visibility } from "./vitals-page.js";
@@ -24,17 +32,41 @@ export interface Tracker {
   settle?: () => void;
 }
 
+export interface ClsAttributionHook {
+  attribute: MetricAttributor<"CLS">;
+  onEntry: (entry: LayoutShiftEntry) => void;
+}
+export interface InpAttributionHook {
+  attribute: MetricAttributor<"INP">;
+  onEntry: (entry: EventEntry) => void;
+  onLongFrame: (entry: AnimationFrameEntry) => void;
+  onPrune: (ids: ReadonlySet<number>) => void;
+  onReset: () => void;
+}
+export interface LcpAttributionHook {
+  attribute: MetricAttributor<"LCP">;
+  onPaint: (entry: LargestPaintEntry) => void;
+}
+export interface AttributionSession {
+  createCls: () => ClsAttributionHook;
+  createInp: () => InpAttributionHook;
+  createLcp: () => LcpAttributionHook;
+  fcp: MetricAttributor<"FCP">;
+  onResource: (entry: PerformanceResourceTiming) => void;
+  rate: (name: MetricName, value: number) => MetricRating;
+  ttfb: MetricAttributor<"TTFB">;
+}
+
 export interface Context {
-  readonly describe: (node: Node) => string;
+  readonly attribution?: AttributionSession | undefined;
   readonly gauge: <Name extends MetricName>(
     name: Name,
-    attribute: GaugeOptions<Name>["attribute"],
+    attribute?: MetricAttributor<Name>,
     value?: number
   ) => Gauge<Name>;
-  readonly includeProcessedEvents: boolean;
-  readonly resources: readonly PerformanceResourceTiming[];
   readonly schedule: Schedule;
   readonly signal: AbortSignal;
+  readonly since: number;
   readonly soft: ReadonlySet<MetricName>;
   readonly visibility: Visibility;
 }

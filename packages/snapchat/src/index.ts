@@ -97,7 +97,11 @@ const manager = (
 };
 
 /** Create a Snap Pixel client without adding anything to `window`. */
-export const snapPixel = ({ pixelId, user, ...options }: SnapClientOptions) => {
+export const createSnapchat = ({
+  pixelId,
+  user,
+  ...options
+}: SnapClientOptions) => {
   const { consent, dispose, flush, init, tellerId, track } = manager(options);
   const pixels = isText(pixelId) ? { [pixelId]: {} } : pixelId;
   if (options.consent !== false) {

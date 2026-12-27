@@ -2,14 +2,18 @@
 
 An experimental, independent implementation of the [LiveIntent tag](https://www.liveintent.com/) (LiveConnect hub v3.21.0). Bundle the ESM package with your application. It loads no remote code. Events go to `rp.liadm.com`, identity requests to `idx.liadm.com`, and the optional partner sync page comes from `i.liadm.com`.
 
+## Use the event handler
+
+Import `liveintent` from `ownside` and add `liveintent(options)` to the `vendors` array in [`createOwnside`](https://ownside.dev/docs/reference/events). Use the client options below and set consent on the handler. This integration starts with **marketing** consent. All five standard events keep their names. For custom events, include `shareWith: ["liveintent"]` in the declaration.
+
 ## Typed client
 
 Create the client after the visitor grants permission.
 
 ```ts
-import { liveIntent } from "@ownside/liveintent";
+import { createLiveIntent } from "@ownside/liveintent";
 
-const client = liveIntent({
+const client = createLiveIntent({
   appId: "a-00xx",
   identityResolutionConfig: { publisherId: 30117 },
 });
@@ -59,7 +63,7 @@ liQ.resolve(
 **Email extraction.** This is off by default. It runs only for the selectors, query parameter patterns and page globals that you list, about one second after the page starts.
 
 ```ts
-liveIntent({
+createLiveIntent({
   appId: "a-00xx",
   emailExtraction: {
     emailCssSelectors: ["#newsletter input[type=email]"],

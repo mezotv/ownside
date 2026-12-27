@@ -1,5 +1,5 @@
 import { quietly } from "@ownside/core/async";
-import { tryBeacon } from "@ownside/core/transport";
+import { privateBeacon } from "@ownside/core/transport";
 import { canCompress, gzip, toBase64 } from "@ownside/replay/compress";
 
 import { gzipSync } from "./gzip.js";
@@ -276,26 +276,33 @@ export const createSender = (channel: Channel) => {
     if (!encoded.body) {
       return;
     }
-    const type = encoded.type ?? plain;
-    if (tryBeacon(encoded.url, new Blob([encoded.body], { type }))) {
-      return;
-    }
-    const { data } = request;
-    const batch = Array.isArray(data)
-      ? data
-      : listOf(data?.batch).map(recordOf);
-    if (batch.length > 1 && encoded.size > splitLimit) {
-      const middle = Math.ceil(batch.length / 2);
-      for (const half of [batch.slice(0, middle), batch.slice(middle)]) {
-        viaBeacon({
-          ...request,
-          data: Array.isArray(data) ? half : { ...data, batch: half },
-        });
+    const body = new Blob([encoded.body], { type: encoded.type ?? plain });
+    const { signal } = controller;
+    const refused = () => {
+      // The browser can refuse later, and the visitor may have answered by then.
+      if (signal.aborted || !channel.permitted()) {
+        return;
       }
-      return;
+      const { data } = request;
+      const batch = Array.isArray(data)
+        ? data
+        : listOf(data?.batch).map(recordOf);
+      if (batch.length > 1 && encoded.size > splitLimit) {
+        const middle = Math.ceil(batch.length / 2);
+        for (const half of [batch.slice(0, middle), batch.slice(middle)]) {
+          viaBeacon({
+            ...request,
+            data: Array.isArray(data) ? half : { ...data, batch: half },
+          });
+        }
+        return;
+      }
+      // The browser refused a large body, so keepalive would fail as well.
+      quietly(deliver(request, encoded, false));
+    };
+    if (!asOwnRequest(() => privateBeacon(encoded.url, body, refused))) {
+      refused();
     }
-    // The browser refused a large body, so keepalive would fail as well.
-    quietly(deliver(request, encoded, false));
   };
 
   const start = async (request: PageRequest, compression?: Compression) => {

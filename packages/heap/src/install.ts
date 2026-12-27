@@ -1,7 +1,7 @@
 import { consentGate, exposeGlobal, installOnce } from "@ownside/core/client";
 import { installations as createRegistry } from "@ownside/core/lifecycle";
 
-import { createHeap } from "./api.js";
+import { createHeapApi } from "./api.js";
 import type { AutocaptureScope } from "./autocapture.js";
 import { forgetStored } from "./forget.js";
 import type { HeapGlobal, HeapQueue, ReadyCallback } from "./global.js";
@@ -49,12 +49,12 @@ export const installHeap = (options: HeapInstallOptions = {}) => {
       throw new TypeError("Heap is already installed");
     }
     const { autocapture = false, telemetry = true } = options;
-    let current: ReturnType<typeof createHeap> | undefined;
+    let current: ReturnType<typeof createHeapApi> | undefined;
     /** An `init` call of the page can name another environment. */
     let envId = found?.envId ?? options.envId;
     let calls: ReadyCallback[] | undefined;
     const start = (signal: AbortSignal) => {
-      const created = createHeap({
+      const created = createHeapApi({
         autocapture,
         isTelemetryOn: telemetry,
         signal,

@@ -415,7 +415,7 @@ const create = (settings: Settings) => {
   };
 };
 
-export const pinterest = (options: PinterestOptions) => {
+export const createPinterest = (options: PinterestOptions) => {
   const id = tag(options.tagId);
   if (!numeric.test(id)) {
     throw new TypeError("Pinterest needs a numeric tag ID");

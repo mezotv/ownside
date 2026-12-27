@@ -8,7 +8,7 @@ import type { CrispApi, CrispCommand } from "./commands.js";
 import type { CrispOptions } from "./options.js";
 
 export type { PageRecorder, RecordedEvent } from "./browsing.js";
-export { crispChat } from "./client.js";
+export { createCrisp } from "./client.js";
 export type { CrispApi, CrispArgument, CrispCommand } from "./commands.js";
 export type { CrispEvent, CrispHandler } from "./events.js";
 export { crispLabels } from "./labels.js";

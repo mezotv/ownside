@@ -1,6 +1,6 @@
 {
   "name": "@ownside/adobe-analytics",
-  "version": "0.0.1",
+  "version": "0.2.0",
   "description": "Local TypeScript implementation of Adobe Analytics",
   "homepage": "https://ownside.dev",
   "license": "MIT",

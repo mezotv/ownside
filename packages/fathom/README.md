@@ -2,14 +2,18 @@
 
 An experimental, independent implementation of the [Fathom Analytics](https://usefathom.com/docs) script. Bundle the ESM package with your application. It sends directly to `https://cdn.usefathom.com/` and loads no remote code or settings.
 
+## Use the event handler
+
+Import `fathom` from `ownside` and add `fathom(options)` to the `vendors` array in [`createOwnside`](https://ownside.dev/docs/reference/events). Use the client options below and set consent on the handler. This integration starts with **measurement** consent. All five standard events keep their names. The handler forwards page views. Declared custom events are included.
+
 ## Typed client
 
 The client reports the current page shortly after it starts.
 
 ```ts
-import { fathomAnalytics } from "@ownside/fathom";
+import { createFathom } from "@ownside/fathom";
 
-const fathom = fathomAnalytics({ site: "ABCDEFGH", spa: "history" });
+const fathom = createFathom({ site: "ABCDEFGH", spa: "history" });
 fathom.trackEvent("newsletter signup", { _value: 500 });
 fathom.trackPageview({ url: "https://example.com/virtual" });
 ```

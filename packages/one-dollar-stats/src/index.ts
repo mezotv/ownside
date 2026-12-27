@@ -221,7 +221,7 @@ const createClient = (options: OneDollarStatsOptions) => {
 export type OneDollarStatsClient = ReturnType<typeof createClient>;
 
 /** Start One Dollar Stats without adding anything to the page's globals. */
-export const oneDollarStats = ({
+export const createOneDollarStats = ({
   consent = true,
   ...options
 }: ClientOptions = {}): OneDollarStatsClient => {

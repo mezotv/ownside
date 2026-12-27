@@ -1,6 +1,6 @@
 {
   "name": "@ownside/intercom",
-  "version": "0.0.1",
+  "version": "0.2.0",
   "description": "Local TypeScript implementation of Intercom Messenger",
   "homepage": "https://ownside.dev",
   "license": "MIT",

@@ -2,14 +2,20 @@
 
 An experimental, independent implementation of the [Amazon Ads tag](https://advertising.amazon.com/) (`amzn.js`) and its consent helper (`amzn-consent.js`). Bundle the ESM package with your application. The client talks to `amazon-adsystem.com` directly and never runs remote code. It fetches a country header and, for some accounts, event rules in JSON.
 
+## Use the event handler
+
+Import `amazonAds` from `ownside` and add `amazonAds(options)` to the `vendors` array in [`createOwnside`](https://ownside.dev/docs/reference/events). Use the client options below and set consent on the handler. This integration starts with **marketing** consent.
+
+`purchase` becomes `Off-AmazonPurchases`. `add_to_cart` becomes `AddToShoppingCart`. `begin_checkout` becomes `Checkout`. `generate_lead` becomes `Lead`. `sign_up` becomes `SignUp`. The handler forwards page views. For custom events, include `shareWith: ["amazon-ads"]` in the declaration.
+
 ## Typed client
 
 Create a client in a browser context after the visitor grants permission. It sends no page view until you call `pageView()`.
 
 ```ts
-import { amazonAds } from "@ownside/amazon-ads";
+import { createAmazonAds } from "@ownside/amazon-ads";
 
-const ads = amazonAds({
+const ads = createAmazonAds({
   region: "NA",
   tagId: "00000000-0000-0000-0000-000000000000",
 });

@@ -1,5 +1,4 @@
 import { later } from "@ownside/core/client";
-import { observeVitals } from "@ownside/core/vitals";
 import type { Metric, VitalsClient } from "@ownside/core/vitals";
 
 import type { Feature, Host } from "./host.js";
@@ -48,6 +47,8 @@ export class WebVitals implements Feature {
   #batch: Batch | undefined;
   #cancel: (() => void) | undefined;
   #client: VitalsClient | undefined;
+  #loading: Promise<void> | undefined;
+  #generation = 0;
   #controller: AbortController | undefined;
 
   constructor(host: Host) {
@@ -112,6 +113,8 @@ export class WebVitals implements Feature {
     this.#observe();
   }
   discard() {
+    this.#generation += 1;
+    this.#loading = undefined;
     this.#cancel?.();
     this.#cancel = undefined;
     this.#batch = undefined;
@@ -130,10 +133,36 @@ export class WebVitals implements Feature {
   }
 
   #observe() {
-    if (this.#client || !this.enabled) {
+    if (this.#client || this.#loading || !this.enabled) {
       return;
     }
-    this.#client = observeVitals((metric) => this.#add(metric), {
+    if (this.#options.measureVitals) {
+      this.#subscribe(this.#options.measureVitals);
+      return;
+    }
+    this.#loading = this.#loadVitals(this.#generation);
+  }
+  async #loadVitals(generation: number) {
+    try {
+      const { observeVitals } = await import("@ownside/core/vitals");
+      if (generation !== this.#generation) {
+        return;
+      }
+      this.#loading = undefined;
+      if (this.#host.signal.aborted || !this.enabled) {
+        return;
+      }
+      this.#subscribe(observeVitals);
+    } catch (error) {
+      if (generation !== this.#generation) {
+        return;
+      }
+      this.#loading = undefined;
+      this.#host.log.error("Could not load web vitals.", String(error));
+    }
+  }
+  #subscribe(measure: NonNullable<PerformanceOptions["measureVitals"]>) {
+    this.#client = measure((metric) => this.#add(metric), {
       metrics: this.#metrics,
       softNavigations: this.#options.__preview_web_vitals_soft_navs ?? false,
     });

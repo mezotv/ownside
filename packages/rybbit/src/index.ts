@@ -10,6 +10,7 @@ import { observeRoutes } from "@ownside/core/page";
 import { readStorage, writeStorage } from "@ownside/core/storage";
 import { isText } from "@ownside/core/values";
 import type { Fields, Value } from "@ownside/core/values";
+import type { observeVitals } from "@ownside/core/vitals";
 
 import { automationProbe } from "./automation.js";
 import { errorFilter, observeErrors } from "./errors.js";
@@ -34,6 +35,8 @@ export type { ReplayOptions } from "./replay.js";
 export type { SiteSettings } from "./settings.js";
 
 export interface RybbitOptions extends Partial<SiteSettings> {
+  /** Share the page's existing vitals observer when supplied. */
+  measureVitals?: typeof observeVitals | undefined;
   /** The address that serves Rybbit's API. Defaults to Rybbit's cloud. */
   analyticsHost?: string;
   /**
@@ -284,8 +287,10 @@ const createClient = (options: RybbitOptions) => {
       observeErrors(signal, reportError);
     }
     if (active.webVitals) {
-      reportVitals(signal, (values) =>
-        send("performance", "web-vitals", values)
+      reportVitals(
+        signal,
+        (values) => send("performance", "web-vitals", values),
+        options.measureVitals
       );
     }
     observeMarkedElements(
@@ -470,7 +475,7 @@ const createClient = (options: RybbitOptions) => {
 export type RybbitClient = ReturnType<typeof createClient>["client"];
 
 /** Start Rybbit without adding anything to the page's globals. */
-export const rybbit = (options: RybbitOptions): RybbitClient => {
+export const createRybbit = (options: RybbitOptions): RybbitClient => {
   const { client, open } = createClient(options);
   open();
   return client;

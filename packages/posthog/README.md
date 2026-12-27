@@ -1,6 +1,6 @@
 # @ownside/posthog
 
-An experimental, independent implementation of the [PostHog JavaScript web SDK](https://posthog.com/docs/libraries/js). Bundle the ESM package with your application. The client talks to your PostHog project directly. It loads the project's settings as JSON and never downloads scripts, so replay, surveys, support chat, web vitals and the other features that PostHog loads on demand are part of this package.
+An experimental, independent implementation of the [PostHog JavaScript web SDK](https://posthog.com/docs/libraries/js). Bundle the ESM package with your application. The client talks to your PostHog project directly. It fetches project settings as JSON. Replay, survey displays, support chat and standalone Web Vitals use dynamic imports from your application. If your bundler splits these into separate files, deploy those files with your main bundle and keep earlier files available for visitors who still have a page open. The client never downloads scripts from PostHog.
 
 ## Typed client
 
@@ -20,6 +20,29 @@ posthog.flush();
 ```
 
 The other options have the names that PostHog documents, and so do the methods. `flush()` sends waiting events. `shutdown()` sends them and stops. `dispose()` stops without sending, and removes every listener, timer, observer, wrapped browser function and element.
+
+While replay loads, the client remembers which event and URL rules matched in the current session. Recording starts when the recorder finishes loading. Activity before then is missing from the recording. Stopping recording cancels pending overrides.
+
+Flag requests wait up to three seconds for project settings and pending replay and survey downloads, or less if you set a shorter `feature_flag_request_timeout_ms`. Support chat and Web Vitals do not delay flag requests.
+
+Call `renderSurvey()` or `displaySurvey()` after `onSurveysLoaded()` reports `isLoaded: true`. Calls made while the survey interface downloads wait for it to load. Calls made before settings start that download can return without showing a survey. A change of visitor cancels queued displays. Navigating to a different address cancels queued inline displays so a later page cannot fill in answers from its URL. If the download fails, load and matching listeners receive `isLoaded: false` and an error.
+
+## Use the event handler
+
+Import `createOwnside` from `ownside` to manage events, consent and page views across vendors. See the [event handler guide](https://ownside.dev/docs/reference/events).
+
+```ts
+import { createOwnside, posthog } from "ownside";
+
+const ownside = createOwnside({
+  consent: { marketing: "pending", measurement: "pending" },
+  vendors: [posthog({ token: "phc_your_project_token" })],
+});
+```
+
+By default, only your events and page views are sent. Autocapture, replay, surveys and feature flags stay off, and addresses are sent without ad click IDs. Set `apiHost` for your own ingestion host. Do not also create this project with `createPostHog()`, because its events would count twice. Ownside reports it if you do.
+
+Set `capture.webVitals` to `true` on the handler. PostHog groups the shared readings into `$web_vitals` without TTFB or element attribution. It sends `$pageleave` and the named summaries when enabled.
 
 ## Existing snippets
 
@@ -46,9 +69,24 @@ On a page without a snippet, pass `token` and the other options to `installPostH
 - `cookieless_mode: "always"` stores nothing on the device, removes what an earlier page stored once consent is granted or refused, and sends events without a device ID. Denied consent still sends nothing: `consent: false` waits, and `consent(false)` stops. To count a visitor without cookies, grant consent and set this mode. The decision is not stored, so pass it on every page. A page restored with the back button cannot detect a withdrawal made on another page, so call `consent(false)` there again. `opt_out_capturing` has no effect in this mode, as in the original, unless the client was created with `consent: false` or got `consent(false)`. `cookieless_mode: "on_reject"` sends nothing until the visitor chooses. After a rejection it **sends events without a device ID**, as PostHog does. Leave this option out if a rejection must stop all events.
 - `respect_dnt`, `opt_out_useragent_filter`, `before_send`, `property_denylist`, `mask_all_text` and `mask_personal_data_properties` limit what is captured. A `before_send` function sees each event before it is sent.
 - The client stores IDs, properties, flags and the session in `ph_<token>_posthog`, in a cookie and local storage unless `persistence` says otherwise. The consent choice is in `__ph_opt_in_out_<token>`. Surveys, chat, web experiments and replay keep their own keys.
+- Only the same visitor in the same project can resume unfinished survey answers. When the client stores IDs in local storage, it saves the project token and visitor ID with those answers. Each submission has a separate storage key. Completing or dismissing a non-repeating survey stops automatic reminders for that round, even if another tab has an unfinished draft. If the client cannot store IDs locally, new answers stay in memory until the page closes or reloads.
 - Autocapture is on by default, as in the original. It sends the text and attributes of clicked elements, but not what people type. Elements with the class `ph-no-capture` or `ph-sensitive` are left out. Set `autocapture: false` to turn it off.
 
 Events are sent in batches every three seconds. Failed requests are tried again with growing delays, up to ten times, or three times when no reply arrives at all. When the page closes, waiting events use `sendBeacon` or a request that outlives the page.
+
+### Resuming surveys across an upgrade
+
+If you disable persistence while a survey is open, an ordinary form keeps its answers in memory. Completing or dismissing it prevents that draft from reopening on the current page. The client leaves the previously saved copy unchanged while persistence is disabled. After a reload with persistence enabled, the same visitor can see those earlier answers again if the survey reopens. An imported form needs access to storage to confirm that the older client has left it open.
+
+On reload, the client looks for the newest submission that matches the project and visitor. If none exists, it can resume an older draft for that round with a matching project, visitor and valid submission ID. Drafts without ownership information stay untouched. The client saves a separate copy on import and links it to the older draft. If storage is full, it can still save this link inside an existing submission copy. If it cannot save the link, it leaves the draft untouched. Free space without deleting survey or visitor data and reload to retry. The submission copy takes precedence on reload.
+
+If the client sees an older tab replace the shared draft with a different submission, it keeps the imported answers separate. You can finish the original form or resume it after a reload. If the linked draft disappears, the client treats it as completed or dismissed. An older client leaves no history, so a replacement that also disappears between checks looks like a dismissal.
+
+**Before rolling back, close affected surveys in PostHog and suspend direct display in your application.** Disable calls to `renderSurvey()` and `displaySurvey()` in the rollback build, including calls that pass a survey definition directly. An older client can display a supplied survey without checking whether PostHog has closed it. Restoring this version cannot undo responses already sent.
+
+When a visitor resumes an older draft and completes or dismisses it here, this version leaves the shared copy intact for older tabs. A rollback can show that survey again with stale answers, even for a non-repeating survey. Visitors can submit those answers twice. Keep both automatic and direct display disabled until the older client is gone or the matching `inProgressSurvey_<id>` entry (with `_<iteration>` for a numbered round) has been removed from that browser. Check the project, visitor and submission before removing a draft. Other tabs can still be using it.
+
+Older clients can see only the earlier round-wide copy, which may be out of date. To recover newer unfinished answers after a rollback, restore this version and reload with the same project and visitor in the same browser. Keep local storage intact. A reset or consent withdrawal erases survey state. Edits made in different versions do not merge.
 
 ## Features
 

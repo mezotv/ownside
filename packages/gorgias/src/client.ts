@@ -128,7 +128,7 @@ export const createEngine = (
  * A Gorgias chat without page globals. Calls before the first start wait for it. A
  * withdrawal of consent drops the calls that wait, and after a start also later ones.
  */
-export const gorgiasChat = (options: GorgiasOptions) => {
+export const createGorgias = (options: GorgiasOptions) => {
   const engine = createEngine(options);
   const { api, ready } = engine;
   let started = engine.running;

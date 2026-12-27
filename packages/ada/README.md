@@ -11,14 +11,18 @@ The `endpoint` is a proxy on your own domain:
 - It passes back the status, the body and `Retry-After`. Ada also sets a session cookie, which works without changes only if the proxy rewrites its domain.
 - Account settings, `client-config/`, languages and the realtime connection still go to Ada directly. The first three answered every origin. Whether the realtime server accepts a shop as origin was not tested, because that takes the token of a real conversation.
 
+## Use the event handler
+
+Import `ada` from `ownside` and add `ada(options)` to the `vendors` array in [`createOwnside`](https://ownside.dev/docs/reference/events). Use the client options below and set consent on the handler. This integration starts with **marketing** consent. The handler manages startup, withdrawal and disposal. It skips named events and page views.
+
 ## Typed client
 
 Create the client in a browser after the visitor agrees.
 
 ```ts
-import { adaChat } from "@ownside/ada";
+import { createAda } from "@ownside/ada";
 
-const chat = adaChat({
+const chat = createAda({
   handle: "shop",
   endpoint: "https://www.example.com/ada/",
   enableProgrammaticControl: true,
@@ -76,7 +80,7 @@ A second call returns the current installation. Options win over `window.adaSett
 ## Optional features
 
 ```ts
-const chat = adaChat({
+const chat = createAda({
   handle: "shop",
   translations: { nl: { SEND: "Versturen" } },
   verify: () => solveMyCheck(),

@@ -4,14 +4,18 @@ An experimental, independent implementation of the [Insider web tag](https://aca
 
 Insider generates one `ins.js` for each account. That file contains the account's settings, campaigns and custom code, and leaves out features that the account has not switched on. This package contains the features. You pass the account's part as typed data.
 
+## Use the event handler
+
+Import `insider` from `ownside` and add `insider(options)` to the `vendors` array in [`createOwnside`](https://ownside.dev/docs/reference/events). Use the client options below and set consent on the handler. This integration starts with **marketing** consent. All five standard events keep their names. For custom events, include `shareWith: ["insider"]` in the declaration.
+
 ## Typed client
 
 Create the client in a browser after the visitor agrees. The partner name and ID are in your tag address, `https://<name>.api.useinsider.com/ins.js?id=<ID>`.
 
 ```ts
-import { insider } from "@ownside/insider";
+import { createInsider } from "@ownside/insider";
 
-const client = insider({
+const client = createInsider({
   partner: {
     pId: 10001234,
     pName: "example",
@@ -83,7 +87,7 @@ The options use Insider's own names where the account file has them.
 Accounts store some of these as code. The package never downloads or evaluates code. Pass functions instead:
 
 ```ts
-insider({
+createInsider({
   partner,
   rules: {
     system: { getLang: () => document.documentElement.lang },

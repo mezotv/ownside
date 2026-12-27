@@ -402,7 +402,7 @@ const createGate = (win: Window, options: XOptions, emailMode?: EmailMode) => {
   };
 };
 
-export const xPixel = function xPixel(options: XPixelOptions) {
+export const createXPixel = function createXPixel(options: XPixelOptions) {
   const id = options.pixelId.trim();
   if (!id) {
     throw new Error("Missing X pixel ID");

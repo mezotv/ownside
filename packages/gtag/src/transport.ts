@@ -1,6 +1,6 @@
 import { pendingWork } from "@ownside/core/client";
 import { hiddenFrame } from "@ownside/core/frames";
-import { tryBeacon } from "@ownside/core/transport";
+import { originOnly, privateBeacon } from "@ownside/core/transport";
 
 import { followInstructions } from "./server-response.js";
 
@@ -20,6 +20,7 @@ export interface Hit {
 
 const loadImage = async (url: string) => {
   const image = new Image();
+  image.referrerPolicy = originOnly;
   image.src = url;
   try {
     await image.decode();
@@ -41,6 +42,7 @@ const request = async (
       method,
       mode: readable ? "cors" : "no-cors",
       redirect: "follow",
+      referrerPolicy: originOnly,
     });
     if (container) {
       await followInstructions(response, url, signal);
@@ -51,10 +53,14 @@ const request = async (
   }
 };
 
-/** Try each address until one of them answers. */
-const deliver = async (hit: Hit, signal: AbortSignal) => {
+/** Try each address until one of them answers, or until the hit may not leave. */
+const deliver = async (
+  hit: Hit,
+  signal: AbortSignal,
+  isAllowed: () => boolean
+) => {
   let current: Hit | undefined = hit;
-  while (current && !signal.aborted) {
+  while (current && isAllowed()) {
     const attempt: Hit = current;
     // oxlint-disable-next-line no-await-in-loop -- The next address depends on the result.
     const delivered = await (attempt.image
@@ -70,19 +76,26 @@ export const transport = (signal: AbortSignal) => {
   const { promise: stopped, resolve } = Promise.withResolvers<null>();
   signal.addEventListener("abort", () => resolve(null), { once: true });
   let closing = false;
+  let withdrawals = 0;
   const send = (hit: Hit, settled?: () => void) => {
     if (signal.aborted) {
       return;
     }
     // Some browsers cancel fetch when the page closes, but not beacons.
     const beacons = closing && !hit.image && hit.method !== "GET";
-    if (beacons && tryBeacon(hit.url, hit.body)) {
+    const before = withdrawals;
+    /** The hit still says what the visitor allowed when it was made. */
+    const isAllowed = () => !signal.aborted && withdrawals === before;
+    const retry = () => {
+      void pending.track(deliver(hit, signal, isAllowed));
+    };
+    if (beacons && privateBeacon(hit.url, hit.body, retry)) {
       settled?.();
       return;
     }
     void pending.track(
       (async () => {
-        await deliver(hit, signal);
+        await deliver(hit, signal, isAllowed);
         if (!signal.aborted) {
           settled?.();
         }
@@ -106,6 +119,10 @@ export const transport = (signal: AbortSignal) => {
     },
     /** Work that ends in a hit. */
     track: pending.track,
+    /** The visitor took back a choice, so refused hits are not sent again. */
+    withdraw() {
+      withdrawals += 1;
+    },
   };
 };
 export type Transport = ReturnType<typeof transport>;

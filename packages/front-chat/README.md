@@ -2,14 +2,18 @@
 
 An experimental, independent implementation of the [Front Chat widget](https://dev.frontapp.com/docs/chat-sdk-reference). Bundle the ESM package with your application. It loads no Front scripts. The account's settings, messages, help articles and pictures are fetched as data.
 
+## Use the event handler
+
+Import `frontChat` from `ownside` and add `frontChat(options)` to the `vendors` array in [`createOwnside`](https://ownside.dev/docs/reference/events). Use the client options below and set consent on the handler. This integration starts with **marketing** consent. The handler manages startup, withdrawal and disposal. It skips named events and page views.
+
 ## Typed client
 
 Create the client in a browser after the visitor agrees.
 
 ```ts
-import { frontChat } from "@ownside/front-chat";
+import { createFrontChat } from "@ownside/front-chat";
 
-const chat = frontChat({ chatId: "id-from-your-snippet" });
+const chat = createFrontChat({ chatId: "id-from-your-snippet" });
 chat.identify({ email: "ada@example.test", name: "Ada" });
 const stop = chat.onUnreadChange((change) => console.log(change));
 await chat.flush();

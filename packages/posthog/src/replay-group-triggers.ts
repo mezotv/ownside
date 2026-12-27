@@ -1,5 +1,4 @@
 import type { Engine } from "./engine.js";
-import { matchesFilters, matchesPattern } from "./property-match.js";
 import { stored } from "./property-names.js";
 import {
   combine,
@@ -18,6 +17,12 @@ import type {
 } from "./replay-conditions.js";
 import { FlagTrigger } from "./replay-flag-trigger.js";
 import type { TriggerGroup } from "./replay-settings.js";
+import type { ReplayStart } from "./replay-start.js";
+import {
+  groupMatchKey,
+  matchesGroupEvent,
+  matchesGroupUrl,
+} from "./replay-start.js";
 import { isFlag, recordOf } from "./values.js";
 import type { Properties } from "./values.js";
 
@@ -112,9 +117,6 @@ export class GroupTriggers implements Triggers {
         .map((kind) => `trigger group "${group.name}": ${pendingLabels[kind]}`);
     });
   }
-  #accepts({ filters }: TriggerGroup, properties?: Properties) {
-    return matchesFilters(filters, properties, this.#person);
-  }
   get #person() {
     return recordOf(this.#engine.persistence.get(stored.personProperties));
   }
@@ -126,28 +128,31 @@ export class GroupTriggers implements Triggers {
     this.#hooks.activated(kind);
   }
   onUrl(url: string) {
-    for (const { group } of this.#groups) {
-      if (
-        this.#kindState("url", group) === "trigger_pending" &&
-        group.urls.some((rule) => matchesPattern(url, rule)) &&
-        this.#accepts(group)
-      ) {
-        this.#activate("url", group);
-      }
-    }
+    this.#match("url", (group) => matchesGroupUrl(group, url, this.#person));
   }
   onEvent(event: string, properties: Properties) {
-    for (const { group } of this.#groups) {
-      const matches = group.events.some(
-        ({ filters, name }) =>
-          name === event && matchesFilters(filters, properties, this.#person)
+    this.#match("event", (group) =>
+      matchesGroupEvent(group, event, properties, this.#person)
+    );
+  }
+  onPending({ eventGroups, urlGroups }: ReplayStart) {
+    // A changed rule with the same ID must be matched again.
+    if (urlGroups.size) {
+      this.#match("url", (group) => urlGroups.has(groupMatchKey(group, "url")));
+    }
+    if (eventGroups.size) {
+      this.#match("event", (group) =>
+        eventGroups.has(groupMatchKey(group, "event"))
       );
+    }
+  }
+  #match(kind: TriggerKind, matches: (group: TriggerGroup) => boolean) {
+    for (const { group } of this.#groups) {
       if (
-        matches &&
-        this.#kindState("event", group) === "trigger_pending" &&
-        this.#accepts(group, properties)
+        this.#kindState(kind, group) === "trigger_pending" &&
+        matches(group)
       ) {
-        this.#activate("event", group);
+        this.#activate(kind, group);
       }
     }
   }

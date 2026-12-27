@@ -60,7 +60,7 @@ const matchForm = async (form: Identity): Promise<Identity> => {
 };
 
 const validId = /^[A-Za-z0-9]{1,64}$/u;
-export const tiktokPixel = (options: PixelOptions) => {
+export const createTikTokPixel = (options: PixelOptions) => {
   const { pixelId: id } = options;
   if (!validId.test(id)) {
     throw new TypeError("Expected an alphanumeric TikTok pixel ID");
@@ -442,7 +442,7 @@ export const tiktokPixel = (options: PixelOptions) => {
     }
   };
   const dispatch = (command: Command) => enqueue(command);
-  const navigate = () => {
+  const refreshPage = () => {
     if (disposed || current.href === location.href) {
       return;
     }
@@ -451,7 +451,10 @@ export const tiktokPixel = (options: PixelOptions) => {
       index: current.index + 1,
       referrer: current.href,
     };
-    if (tracking) {
+    return true;
+  };
+  const navigate = () => {
+    if (refreshPage() && tracking) {
       dispatch(["page"]);
     }
   };
@@ -499,6 +502,12 @@ export const tiktokPixel = (options: PixelOptions) => {
       })
     : undefined;
   const restore = options.history === false ? undefined : observe(navigate);
+  const pageView = (properties: Properties = {}) => {
+    if (options.history === false) {
+      refreshPage();
+    }
+    dispatch(["page", properties]);
+  };
   return {
     disableCookie: () => dispatch(["disableCookie"]),
     dispatch,
@@ -520,8 +529,8 @@ export const tiktokPixel = (options: PixelOptions) => {
     grantConsent: () => dispatch(["grantConsent"]),
     holdConsent: () => dispatch(["holdConsent"]),
     identify: (data: Identity) => dispatch(["identify", data]),
-    page: (properties: Properties = {}) => dispatch(["page", properties]),
-    pageView: (properties: Properties = {}) => dispatch(["page", properties]),
+    page: pageView,
+    pageView,
     pixelCode: id,
     ready: (onReady: () => void) => dispatch(["ready", onReady]),
     revokeConsent: () => dispatch(["revokeConsent"]),
@@ -532,4 +541,4 @@ export const tiktokPixel = (options: PixelOptions) => {
     ) => dispatch(["track", name, properties, details]),
   };
 };
-export type TikTokClient = ReturnType<typeof tiktokPixel>;
+export type TikTokClient = ReturnType<typeof createTikTokPixel>;

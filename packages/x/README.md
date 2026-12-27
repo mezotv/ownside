@@ -2,14 +2,20 @@
 
 An independent TypeScript client for [X website conversions](https://help.x.com/en/business-and-advertising/conversion-tracking-for-websites). Importing it is inert. Creating a client in a secure browser context starts tracking. The code runs locally and sends data directly to X. It never downloads vendor JavaScript.
 
+## Use the event handler
+
+Import `x` from `ownside` and add `x(options)` to the `vendors` array in [`createOwnside`](https://ownside.dev/docs/reference/events). Use the client options below and set consent on the handler. This integration starts with **marketing** consent. The handler forwards page views. Custom events are skipped.
+
+Map each standard event to an event code from your account, for example `x({ pixelId: "abcde", conversions: { purchase: "tw-abcde-abcdf" } })`. Ownside skips events without a code and reports `not_configured`. The client reports the first page on startup, including in manual mode.
+
 ## Typed client
 
 Consent defaults to granted, and construction then sends the initial config event. Pass `consent: false` to send and store nothing until `pixel.consent(true)`. Call `pageView()` for subsequent visits.
 
 ```ts
-import { xPixel } from "@ownside/x";
+import { createXPixel } from "@ownside/x";
 
-const pixel = xPixel({ consent: false, pixelId: "abcde" });
+const pixel = createXPixel({ consent: false, pixelId: "abcde" });
 
 // After consent is granted
 pixel.consent(true);
@@ -57,7 +63,7 @@ The typed client collects more only when you opt in. `installXPixel()` has all t
 ```ts
 const form = document.querySelector("form#contact");
 if (form) {
-  const client = xPixel({
+  const client = createXPixel({
     dataLayerTracking: true,
     matchingScope: form,
     pageMetadata: true,

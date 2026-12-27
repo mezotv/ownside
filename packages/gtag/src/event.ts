@@ -22,6 +22,8 @@ export interface TagEvent {
   granted?: boolean;
   /** A Google tag in a Tag Manager container has set up this destination. */
   managed?: boolean;
+  /** The limits that the event reached, when it was counted before it waited. */
+  limits?: { burst: boolean; daily: boolean };
   name: string;
   /** The event only passes on contact details. */
   onlyContacts?: boolean;

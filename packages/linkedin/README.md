@@ -5,9 +5,9 @@ An experimental local implementation of the LinkedIn Insight Tag. Imports have n
 ## Typed client
 
 ```ts
-import { linkedin } from "@ownside/linkedin";
+import { createLinkedIn } from "@ownside/linkedin";
 
-const tag = linkedin({ partnerId: "1234567", consent: false });
+const tag = createLinkedIn({ partnerId: "1234567", consent: false });
 
 // After the visitor grants marketing consent
 tag.setConsent(true);
@@ -27,6 +27,21 @@ tag.dispose();
 ```
 
 Use a numeric ID, digit string, or array of either. The typed client sends events only on explicit calls. Set `websiteActions: true` to start automatic visit, navigation, click and dwell reporting on the first `pageView()`. Use `track({ conversion_id, ... })` for vendor field names. The optional `commandCallback` receives the browser's image load result. This does not confirm attribution.
+
+## Use the event handler
+
+Import `createOwnside` from `ownside` to manage events, consent and page views across vendors. See the [event handler guide](https://ownside.dev/docs/reference/events).
+
+```ts
+import { createOwnside, linkedin } from "ownside";
+
+const ownside = createOwnside({
+  consent: { marketing: "pending", measurement: "pending" },
+  vendors: [linkedin({ conversions: { purchase: 42 }, partnerId: "1234567" })],
+});
+```
+
+`conversions` maps standard events to your conversion IDs. LinkedIn takes no custom events. Do not also create this account with `createLinkedIn()`, because its events would count twice. Ownside reports it if you do.
 
 ## Replace the script tag
 

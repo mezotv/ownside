@@ -2,6 +2,10 @@
 
 An experimental, independent implementation of the [Hightouch Events browser SDK](https://hightouch.com/docs/events/sdks/browser). Bundle the ESM package with your application. The client posts events to `https://us-east-1.hightouch-events.com/v1` and loads no remote code. The account settings are built in, as in the original, so nothing is downloaded.
 
+## Use the event handler
+
+Import `hightouch` from `ownside` and add `hightouch(options)` to the `vendors` array in [`createOwnside`](https://ownside.dev/docs/reference/events). Use the client options below and set consent on the handler. This integration starts with **marketing** consent. All five standard events keep their names. The handler forwards page views. For custom events, include `shareWith: ["hightouch"]` in the declaration.
+
 ## Typed client
 
 ```ts

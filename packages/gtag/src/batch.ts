@@ -12,6 +12,8 @@ const delay = 5000;
 
 /** One event, split by how a batch repeats its parts. */
 export interface Entry {
+  /** The consent fields of the request as they are now. */
+  consent?: () => Query;
   /** The address belongs to a server container, which has its own rules. */
   container?: boolean;
   /** Always repeated. */
@@ -102,7 +104,11 @@ const sizeOf = ({ event, page }: Entry) =>
   encodeQuery(event).length + encodeQuery(page).length + 2;
 
 /** Group hits that share their request fields and send each group after a delay. */
-export const batching = (signal: AbortSignal, transport: Transport) => {
+export const batching = (
+  signal: AbortSignal,
+  transport: Transport,
+  cleanAddress?: (address: string) => string
+) => {
   let batch: Batch | undefined;
   let count = 0;
   let cancel = idle;
@@ -122,23 +128,59 @@ export const batching = (signal: AbortSignal, transport: Transport) => {
     };
     transport.send(body === undefined ? hit : { ...hit, body });
   };
+  /** The visitor may have answered since the hit was described. */
+  const cleaned = (entry: Entry): Entry => {
+    const { dl, dr } = entry.page;
+    return cleanAddress
+      ? {
+          ...entry,
+          page: {
+            ...entry.page,
+            dl: dl && cleanAddress(dl),
+            dr: dr && cleanAddress(dr),
+          },
+          request: { ...entry.request, ...entry.consent?.() },
+        }
+      : entry;
+  };
+  const single = (entry: Entry) =>
+    send(encodeSingle(cleaned(entry), claim()), entry.container);
   const take = () => {
     cancel();
     const current = batch;
     batch = undefined;
     return current;
   };
-  const flush = () => {
-    const current = take();
-    const [first] = current?.entries ?? [];
-    if (current && first) {
+  const sendGroup = (group: Entry[]) => {
+    const [first] = group;
+    if (first) {
       send(
-        current.entries.length === 1
+        group.length === 1
           ? encodeSingle(first, claim())
-          : encodeBatch(current.entries, claim()),
+          : encodeBatch(group, claim()),
         first.container
       );
     }
+  };
+  const flush = () => {
+    const current = take();
+    if (!current) {
+      return;
+    }
+    // Consent can split a batch. Keep consecutive requests together in event order.
+    let group: Entry[] = [];
+    let previous: string | undefined;
+    for (const original of current.entries) {
+      const entry = cleaned(original);
+      const key = encodeQuery(entry.request);
+      if (key !== previous && group.length) {
+        sendGroup(group);
+        group = [];
+      }
+      previous = key;
+      group.push(entry);
+    }
+    sendGroup(group);
   };
   const fits = (key: string, size: number) =>
     batch?.key === key &&
@@ -149,7 +191,7 @@ export const batching = (signal: AbortSignal, transport: Transport) => {
     add(entry: Entry, immediate: boolean) {
       if (immediate) {
         flush();
-        send(encodeSingle(entry, claim()), entry.container);
+        single(entry);
         return;
       }
       const key = withQuery(entry.url, encodeQuery(entry.request));
@@ -158,7 +200,7 @@ export const batching = (signal: AbortSignal, transport: Transport) => {
         flush();
       }
       if (size > byteLimit) {
-        send(encodeSingle(entry, claim()), entry.container);
+        single(entry);
         return;
       }
       if (!batch) {

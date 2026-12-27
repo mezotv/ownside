@@ -2,6 +2,12 @@
 
 An experimental, independent implementation of the web container of [Google Tag Manager](https://developers.google.com/tag-platform/tag-manager/web) (`gtm.js`). It runs the triggers, variables and tags of an exported container in the browser. Bundle the ESM package with your application. It loads no remote script and asks Google for no settings.
 
+## Use the event handler
+
+Import `googleTagManager` from `ownside` and add `googleTagManager(options)` to the `vendors` array in [`createOwnside`](https://ownside.dev/docs/reference/events). Use the client options below and set consent on the handler. This integration starts with **marketing** consent. All five standard events keep their names. The handler forwards page views. For custom events, include `shareWith: ["google-tag-manager"]` in the declaration.
+
+Pass the exported container as `container`. Ownside pushes `page_view` and named events into its data layer. Check which tags each trigger runs and avoid loading the same account twice.
+
 ## Typed client
 
 Export your container under Admin > Export Container and import the JSON file:

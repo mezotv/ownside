@@ -2,7 +2,7 @@ import { consentGate } from "@ownside/core/client";
 import type { Fields } from "@ownside/core/values";
 
 import type { EventSource } from "./adapter-dependencies.js";
-import { createHeap } from "./api.js";
+import { createHeapApi } from "./api.js";
 import type { PageviewOptions } from "./api.js";
 import type { AutocaptureScope } from "./autocapture.js";
 import { forgetStored } from "./forget.js";
@@ -53,7 +53,7 @@ export interface HeapClientOptions extends HeapOptions {
 }
 
 /** Create a Heap client without adding anything to `window.heap`. */
-export const heap = ({
+export const createHeap = ({
   autocapture = false,
   consent = true,
   envId,
@@ -64,9 +64,9 @@ export const heap = ({
   if (!envId) {
     throw new TypeError("Expected a Heap environment ID");
   }
-  let current: ReturnType<typeof createHeap> | undefined;
+  let current: ReturnType<typeof createHeapApi> | undefined;
   const gate = consentGate((signal) => {
-    current = createHeap({ autocapture, isTelemetryOn: telemetry, signal });
+    current = createHeapApi({ autocapture, isTelemetryOn: telemetry, signal });
     current.heap.init(envId, options, serverConfig);
   });
   const handle = {
@@ -105,4 +105,4 @@ export const heap = ({
   gate.consent(consent);
   return handle;
 };
-export type HeapClient = ReturnType<typeof heap>;
+export type HeapClient = ReturnType<typeof createHeap>;

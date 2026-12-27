@@ -80,7 +80,7 @@ export class FeatureFlags implements Feature {
     host: Host,
     options: Pick<
       ConstructorParameters<typeof FlagLoader>[2],
-      "disabled" | "initialProperties" | "measure"
+      "beforeFlags" | "disabled" | "initialProperties" | "measure"
     >
   ) {
     this.#host = host;

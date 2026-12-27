@@ -24,6 +24,16 @@ import { isTrue, textOfValue } from "./values.js";
 import { visitQueue } from "./visit-queue.js";
 
 export interface TagOptions extends Place {
+  /**
+   * Internal. Shortens the addresses of an Analytics hit when it leaves. The hit
+   * then also reports the consent of that moment.
+   */
+  cleanAddress?: ((address: string) => string) | undefined;
+  /**
+   * Internal. Called during the command when the rate limit drops its Analytics
+   * event. Events then count when they happen, also those that wait.
+   */
+  onDrop?: (() => void) | undefined;
   /** Account settings by destination ID, such as "G-XXXXXXXXXX" or "AW-123456789". */
   destinations?: Record<string, DestinationSettings>;
   /** The first tag of the page. Hits of the others refer to its container. */
@@ -46,7 +56,7 @@ const patterns = {
 
 /** Split "AW-123/label" into the destination and the rest. */
 const destinationOf = (target: string) => target.split("/")[0] ?? target;
-const splitNames = (value: Value) =>
+export const splitNames = (value: Value) =>
   (Array.isArray(value) ? listOf(value) : [value])
     .flatMap((item) => textOfValue(item).replaceAll(/\s/gu, "").split(","))
     .filter(Boolean);
@@ -135,6 +145,14 @@ export const tagEngine = (
   );
   const environment = describeEnvironment(signal);
   const deliveries = transport(signal);
+  consent.subscribe((before) => {
+    const isWithdrawn = consentSignals.some(
+      (name) => before[name] !== false && consent.stateOf(name) === false
+    );
+    if (isWithdrawn) {
+      deliveries.withdraw();
+    }
+  });
   const destinations = new Map<string, Destination>();
   const configs = new Map<string, Fields>();
   const groups = new Map<string, Set<string>>();
@@ -165,6 +183,16 @@ export const tagEngine = (
       page: pageState(),
       shared,
     };
+    const admit = destinations.get(id)?.admit;
+    if (options.onDrop && admit && event.name !== "gtag.config") {
+      const limits = admit();
+      if (!limits) {
+        options.onDrop();
+        done();
+        return;
+      }
+      complete.limits = limits;
+    }
     environment.ready(() =>
       consent.whenKnown(consentSignals, () => {
         if (!signal.aborted && /^https?:$/u.test(location.protocol)) {
@@ -188,6 +216,7 @@ export const tagEngine = (
     );
   };
   const context: Context = {
+    cleanAddress: options.cleanAddress,
     consent,
     dispatch: (id, event) =>
       deliver(id, event, () => {

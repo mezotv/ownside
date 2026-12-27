@@ -2,12 +2,19 @@
 
 An experimental, independent implementation of the [Fullstory](https://developer.fullstory.com/browser/getting-started/) browser script, with session recording, events, properties, identity, console and network capture. Bundle the ESM package with your application. It loads no remote code.
 
+## Use the event handler
+
+Import `fullstory` from `ownside` and add `fullstory(options)` to the `vendors` array in [`createOwnside`](https://ownside.dev/docs/reference/events). Use the client options below and set consent on the handler. This integration starts with **measurement** consent. All five standard events keep their names. Declared custom events are included.
+
 ## Typed client
 
 ```ts
-import { fullStory } from "@ownside/fullstory";
+import { createFullStory } from "@ownside/fullstory";
 
-const recording = fullStory({ organization: "o-1A2B3C-na1", consent: false });
+const recording = createFullStory({
+  organization: "o-1A2B3C-na1",
+  consent: false,
+});
 recording.consent(true);
 recording.identify("customer-42", { displayName: "Ann", plan: "pro" });
 recording.track("Order Completed", { total: 12.5 });
@@ -61,14 +68,14 @@ A recording across origins needs the agreement of both pages. Each names the exa
 
 ```ts
 // In the frame, on https://pay.example.com
-fullStory({
+createFullStory({
   organization: "o-1A2B3C-na1",
   frame: "join",
   parentOrigins: ["https://www.example.com"],
 });
 
 // In the page around it, on https://www.example.com
-fullStory({
+createFullStory({
   organization: "o-1A2B3C-na1",
   frameOrigins: ["https://pay.example.com"],
 });

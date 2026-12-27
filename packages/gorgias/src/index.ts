@@ -7,7 +7,7 @@ import { createEngine } from "./client.js";
 import type { GorgiasApi } from "./commands.js";
 import type { GorgiasOptions } from "./options.js";
 
-export { gorgiasChat } from "./client.js";
+export { createGorgias } from "./client.js";
 export type {
   GorgiasApi,
   GorgiasHours,

@@ -6,6 +6,10 @@ group: guides
 
 When a visitor has yet to decide, the simplest way to prevent vendor traffic is to wait before creating the client. Apply the saved choice on every page load. Your consent manager supplies that choice.
 
+## Use the event handler
+
+[`createOwnside`](/docs/reference/events) starts each vendor only after a grant for its purpose, marketing or measurement. Calls to `track()` before the choice wait in memory by default and are deleted on a refusal. Shared real user monitoring starts only with measurement consent. Withdrawal discards pending summaries and stops the observers. Check the [integration directory](/docs/integrations) for each purpose. A grant can start a recorder, display a widget or run tags configured in a container. Choose a standalone client if your site needs a separate choice for that activity. The rest of this guide covers standalone clients.
+
 ## Gate the client
 
 Many integrations assume permission by default. Use the exact API in the [integration guide](/docs/integrations) if you need to create a client before the visitor decides.

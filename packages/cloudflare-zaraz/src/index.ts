@@ -401,7 +401,9 @@ const createClient = (options: ZarazOptions) => {
 export type ZarazClient = ReturnType<typeof createClient>;
 
 /** Send events to Zaraz on your own Cloudflare zone, without adding page globals. */
-export const cloudflareZaraz = (options: ZarazOptions = {}): ZarazClient => {
+export const createCloudflareZaraz = (
+  options: ZarazOptions = {}
+): ZarazClient => {
   const client = createClient(options);
   if (options.consent !== false) {
     client.consent(true);

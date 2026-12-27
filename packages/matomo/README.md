@@ -2,6 +2,12 @@
 
 An experimental, independent implementation of [Matomo's JavaScript tracker](https://developer.matomo.org/guides/tracking-javascript-guide) and of the five plugins in Matomo Cloud's script. Bundle the ESM package with your application. The client posts to your own Matomo server or to Matomo Cloud and never downloads or runs remote code.
 
+## Use the event handler
+
+Import `matomo` from `ownside` and add `matomo(options)` to the `vendors` array in [`createOwnside`](https://ownside.dev/docs/reference/events). Use the client options below and set consent on the handler. This integration starts with **measurement** consent. All five standard events keep their names. The handler forwards page views. Declared custom events are included.
+
+Events use the category `Ownside`, the event name as the action and the numeric value when present.
+
 ## Typed client
 
 ```ts

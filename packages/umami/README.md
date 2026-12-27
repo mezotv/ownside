@@ -2,14 +2,18 @@
 
 An experimental, independent implementation of the [Umami](https://umami.is/docs/tracker-functions) tracker. Bundle the ESM package with your application. It posts directly to Umami Cloud or your own Umami server and loads no remote code.
 
+## Use the event handler
+
+Import `umami` from `ownside` and add `umami(options)` to the `vendors` array in [`createOwnside`](https://ownside.dev/docs/reference/events). Use the client options below and set consent on the handler. This integration starts with **measurement** consent. All five standard events keep their names. The handler forwards page views. Declared custom events are included.
+
 ## Typed client
 
 The client reports the current page when it starts, then each navigation.
 
 ```ts
-import { umamiAnalytics } from "@ownside/umami";
+import { createUmami } from "@ownside/umami";
 
-const umami = umamiAnalytics({ websiteId: "YOUR_WEBSITE_ID" });
+const umami = createUmami({ websiteId: "YOUR_WEBSITE_ID" });
 await umami.track("signup", { plan: "pro" });
 await umami.identify("user-1", { tier: "gold" });
 ```

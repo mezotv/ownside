@@ -1,6 +1,6 @@
 {
   "name": "@ownside/hightouch",
-  "version": "0.0.1",
+  "version": "0.2.0",
   "description": "Local TypeScript implementation of Hightouch Events",
   "homepage": "https://ownside.dev",
   "license": "MIT",

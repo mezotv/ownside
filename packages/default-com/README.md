@@ -2,12 +2,16 @@
 
 An experimental, independent implementation of [Default](https://www.default.com)'s website pixel and Forms SDK. Bundle the ESM package with your application. The client sends visits and form answers to `https://api.default.com`, opens schedulers from `https://book.default.com` in frames and loads no remote code.
 
+## Use the event handler
+
+Import `defaultCom` from `ownside` and add `defaultCom(options)` to the `vendors` array in [`createOwnside`](https://ownside.dev/docs/reference/events). Use the client options below and set consent on the handler. This integration starts with **marketing** consent. The handler manages startup, withdrawal and disposal. It skips named events and page views.
+
 ## Typed client
 
 ```ts
-import { defaultCom } from "@ownside/default-com";
+import { createDefaultCom } from "@ownside/default-com";
 
-const client = defaultCom({ publicKey: "YOUR_PUBLIC_KEY" });
+const client = createDefaultCom({ publicKey: "YOUR_PUBLIC_KEY" });
 const result = await client.submitForm({
   formId: "signup",
   responses: { email: "person@example.com" },

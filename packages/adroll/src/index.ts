@@ -223,7 +223,7 @@ const createController = ({
 export type Controller = ReturnType<typeof createController>;
 
 /** Create a client that neither reads nor writes page globals. */
-export const adroll = (options: AdrollOptions) => {
+export const createAdroll = (options: AdrollOptions) => {
   const controller = createController({
     ...options,
     consentPlatform: false,

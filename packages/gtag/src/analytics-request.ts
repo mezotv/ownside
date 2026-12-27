@@ -155,6 +155,13 @@ export interface RequestState {
   visit: Visit;
 }
 
+/** What the visitor allows now. */
+export const choiceFields = (context: Context, event: TagEvent): Query => ({
+  ...consentFields(context, event),
+  // Advertising requests carry the restriction in a field of its own.
+  ...(valueOf(event, "restricted_data_processing") === true && { npa: "1" }),
+});
+
 /** Fields that describe the visitor, the browser and consent. */
 export const requestFields = (context: Context, state: RequestState): Query => {
   const { event, known, landing, linked, settings, visit } = state;
@@ -188,9 +195,7 @@ export const requestFields = (context: Context, state: RequestState): Query => {
     ),
     tid: settings.property,
     v: "2",
-    ...consentFields(context, event),
-    // Advertising requests carry the restriction in a field of its own.
-    ...(restriction === true && { npa: "1" }),
+    ...choiceFields(context, event),
     ...deviceFields(context, settings, event),
     _eu: describeFacts(known, event, visit, signals),
     _fplc: custom && cookieValues("FPLC").length === 0 ? "0" : undefined,

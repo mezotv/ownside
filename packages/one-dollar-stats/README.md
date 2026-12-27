@@ -2,14 +2,18 @@
 
 An experimental, independent implementation of the [One Dollar Stats](https://onedollarstats.com/) script. Bundle the ESM package with your application. It sends events directly to `https://collector.onedollarstats.com` and loads no remote code, including for the localhost debug window.
 
+## Use the event handler
+
+Import `oneDollarStats` from `ownside` and add `oneDollarStats(options)` to the `vendors` array in [`createOwnside`](https://ownside.dev/docs/reference/events). Use the client options below and set consent on the handler. This integration starts with **measurement** consent. All five standard events keep their names. The handler forwards page views. Declared custom events are included.
+
 ## Typed client
 
 The client reports the current page when it starts, then each `pushState` and `popstate` navigation to another path.
 
 ```ts
-import { oneDollarStats } from "@ownside/one-dollar-stats";
+import { createOneDollarStats } from "@ownside/one-dollar-stats";
 
-const stats = oneDollarStats();
+const stats = createOneDollarStats();
 stats.event("signup", { plan: "pro" });
 stats.event("order", "/checkout/[id]", { currency: "USD" });
 ```
@@ -18,20 +22,25 @@ stats.event("order", "/checkout/[id]", { currency: "USD" });
 
 ## Existing snippets
 
-Remove the remote script and call the installer once. It exposes `window.stonks` with `event` and `view`. One Dollar Stats has no command queue, so call the global after the installer.
+Before removing the remote script, copy its settings into installer options using the table below. The installer does not read script attributes. If you omit the options, it uses the default collector, collects page views automatically and leaves hash routing off.
+
+Remove the remote script, then call `installOneDollarStats(options)` once. It creates `window.stonks` and throws if another script has already set it. One Dollar Stats has no command queue, so call `event` and `view` only after installation.
+
+For example, if the script used `data-autocollect="false"` and `data-hash-routing="true"`, keep manual page views and hash routing enabled as follows.
 
 ```ts
 import { installOneDollarStats } from "@ownside/one-dollar-stats";
 
-installOneDollarStats();
+installOneDollarStats({ autocollect: false, hashRouting: true });
+window.stonks.view();
 window.stonks.event("signup");
 ```
 
 | Script attribute                 | Option                                |
 | -------------------------------- | ------------------------------------- |
 | `data-hostname`, `data-url`      | `hostname`, `url`                     |
-| `data-autocollect`               | `autocollect`                         |
-| `data-hash-routing`              | `hashRouting: true`                   |
+| `data-autocollect="false"`       | `autocollect: false`                  |
+| `data-hash-routing="true"`       | `hashRouting: true`                   |
 | `data-props="plan=pro;team=web"` | `props: { plan: "pro", team: "web" }` |
 | `data-devmode="true"`            | `devmode: true`                       |
 | `data-debug="docs.example.com"`  | `devmode: true` and `hostname`        |

@@ -1,6 +1,7 @@
 import { readContact } from "@ownside/core/automation";
 import { installations as createRegistry } from "@ownside/core/lifecycle";
 import { copyInput } from "@ownside/core/values";
+import { accountClaims } from "@ownside/events/accounts";
 
 import { browser } from "./browser.js";
 import { match } from "./matching.js";
@@ -77,8 +78,12 @@ class Controller {
   pending: Promise<void> | undefined;
   stop: (() => void) | undefined;
   readonly dropsDenied: boolean;
-  constructor(options: MetaOptions, dropsDenied: boolean) {
+  readonly keepalive: boolean;
+  readonly claims: ReturnType<typeof accountClaims>;
+  constructor(options: MetaOptions, dropsDenied: boolean, route: string) {
+    this.claims = accountClaims(route);
     this.dropsDenied = dropsDenied;
+    this.keepalive = options.keepalive ?? false;
     this.runtime = options.runtime ?? browser;
     this.rules = options.rules ?? [];
     this.scopes = options.matchingScopes;
@@ -118,6 +123,7 @@ class Controller {
   }
   destroy() {
     this.disposed = true;
+    this.claims.release();
     this.stop?.();
     this.stopClicks?.();
     this.stopSubmits?.();
@@ -247,7 +253,7 @@ class Controller {
         this.reserved.delete(uniqueKey);
         this.seen.add(uniqueKey);
       }
-      this.deliver(fields, submit);
+      this.deliver(fields, submit || this.keepalive);
     };
     if (!(needsMatch || this.pending)) {
       finish();
@@ -409,6 +415,14 @@ class Controller {
       this.consent(command[1]);
       return;
     }
+    if (
+      (command[0] === "init" || command[0] === "addPixelId") &&
+      NUMERIC.test(String(command[1])) &&
+      !this.claims.add(`meta:${command[1]}`)
+    ) {
+      // A listener of the claim disposed this client.
+      return;
+    }
     if (this.locked) {
       if (!this.dropsDenied || setupCommands.has(command[0])) {
         this.queue.push(copyInput(command));
@@ -498,8 +512,8 @@ class Controller {
   }
 }
 
-const connect = (options: MetaOptions, dropsDenied: boolean) => {
-  const controller = new Controller(options, dropsDenied);
+const connect = (options: MetaOptions, dropsDenied: boolean, route: string) => {
+  const controller = new Controller(options, dropsDenied, route);
   const fbq = (...args: Command | [Command]) => {
     controller.dispatch(isLegacy(args) ? args[0] : args);
   };
@@ -536,7 +550,8 @@ const connect = (options: MetaOptions, dropsDenied: boolean) => {
   });
 };
 
-export const createFbq = (options: MetaOptions = {}) => connect(options, false);
+export const createFbq = (options: MetaOptions = {}) =>
+  connect(options, false, "createFbq()");
 
 export type Fbq = ReturnType<typeof createFbq>;
 interface Bootstrap {
@@ -570,12 +585,16 @@ export const installMetaPixel = (
   if (stub?.callMethod) {
     throw new Error("An existing Meta Pixel is already active");
   }
-  const api = createFbq({
-    firstPartyCookies: true,
-    ...options,
-    disablePushState:
-      options.disablePushState ?? stub?.disablePushState ?? false,
-  });
+  const api = connect(
+    {
+      firstPartyCookies: true,
+      ...options,
+      disablePushState:
+        options.disablePushState ?? stub?.disablePushState ?? false,
+    },
+    false,
+    "installMetaPixel()"
+  );
   const pending = stub?.queue?.splice(0) ?? [];
   if (stub) {
     stub.callMethod = api.callMethod;
@@ -626,8 +645,8 @@ export const installMetaPixel = (
   return api;
 };
 
-export const metaPixel = (options: ClientOptions) => {
-  const fbq = connect(options, true);
+export const createMetaPixel = (options: ClientOptions) => {
+  const fbq = connect(options, true, "createMetaPixel()");
   const processing = options.dataProcessingOptions;
   if (processing) {
     if (processing.country !== undefined && processing.state !== undefined) {

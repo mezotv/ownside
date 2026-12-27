@@ -1,6 +1,6 @@
 {
   "name": "@ownside/rybbit",
-  "version": "0.0.1",
+  "version": "0.2.0",
   "description": "Local TypeScript implementation of Rybbit",
   "homepage": "https://ownside.dev",
   "license": "MIT",

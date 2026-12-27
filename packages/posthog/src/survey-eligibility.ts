@@ -113,12 +113,12 @@ export class SurveyRules {
   }
   #checkInternalFlag(survey: Survey) {
     const { internal_targeting_flag_key: key } = survey.raw;
-    if (this.#mayShowAgain(survey)) {
+    if (!key || this.#mayShowAgain(survey)) {
       return;
     }
     const recurs =
       survey.schedule === "recurring" || (survey.iteration ?? 0) > 0;
-    if (key && recurs && !this.#flags.hasLoadedFlags) {
+    if (recurs && !this.#flags.hasLoadedFlags) {
       return "Feature flags have not loaded yet; deferring internal targeting flag check";
     }
     return this.#hasFlag(key)
@@ -136,6 +136,11 @@ export class SurveyRules {
     if (!canShowType(survey)) {
       return refuse(
         `Surveys of type ${type} are never eligible to be shown in the app`
+      );
+    }
+    if (!repeats(survey) && this.#progress.finished(survey)) {
+      return refuse(
+        "Survey has already been seen and it can't be activated again"
       );
     }
     const variant = textOf(conditions.linkedFlagVariant);

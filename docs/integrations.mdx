@@ -5,89 +5,99 @@ description: Find the npm package and setup guide for each of the 72 browser int
 
 Select a vendor to see its install command, API examples and known differences from the original script. If the page already loads that vendor, [plan the switch](/docs/guides/migration) before adding a second loader.
 
+## Read the event support labels
+
+The [event handler](/docs/reference/events) manages consent and disposal for all 72 integrations. Each entry lists the function to import from `ownside`, the required purpose and the calls the handler can make.
+
+- **Events** covers all five standard events unless the entry lists a subset. **Conversions** requires an account-specific mapping.
+- **Custom** accepts declared events. Marketing integrations also require `shareWith` and the package slug, for example `"amazon-ads"`.
+- **Pages** accepts page views from the handler. Other clients may measure navigation themselves.
+- **Vitals** uses shared Web Vitals. **RUM** also accepts timing summaries. See the [event handler](/docs/reference/events) for the data sent to each vendor.
+- **Consent only** starts and stops the client. It can still run its own features, such as performance monitoring or chat.
+
 ## Ads and pixels
 
-- [AdRoll](/docs/integrations/adroll) · `@ownside/adroll`
-- [Amazon Ads](/docs/integrations/amazon-ads) · `@ownside/amazon-ads`
-- [LinkedIn Insight Tag](/docs/integrations/linkedin) · `@ownside/linkedin`
-- [LiveIntent](/docs/integrations/liveintent) · `@ownside/liveintent`
-- [Meta Pixel](/docs/integrations/meta) · `@ownside/meta`
-- [Microsoft Advertising](/docs/integrations/microsoft-uet) · `@ownside/microsoft-uet`
-- [OpenAI Pixel](/docs/integrations/openai) · `@ownside/openai`
-- [Pinterest Tag](/docs/integrations/pinterest) · `@ownside/pinterest`
-- [Reddit Pixel](/docs/integrations/reddit) · `@ownside/reddit`
-- [Snap Pixel](/docs/integrations/snapchat) · `@ownside/snapchat`
-- [The Trade Desk](/docs/integrations/the-trade-desk) · `@ownside/the-trade-desk`
-- [TikTok Pixel](/docs/integrations/tiktok) · `@ownside/tiktok`
-- [Vector](/docs/integrations/vector) · `@ownside/vector`
-- [X Pixel](/docs/integrations/x) · `@ownside/x`
+- [AdRoll](/docs/integrations/adroll) · `@ownside/adroll` · `adroll()` · marketing · Events, Custom, Pages
+- [Amazon Ads](/docs/integrations/amazon-ads) · `@ownside/amazon-ads` · `amazonAds()` · marketing · Events, Custom, Pages
+- [LinkedIn Insight Tag](/docs/integrations/linkedin) · `@ownside/linkedin` · `linkedin()` · marketing · Conversions, Pages
+- [LiveIntent](/docs/integrations/liveintent) · `@ownside/liveintent` · `liveintent()` · marketing · Events, Custom
+- [Meta Pixel](/docs/integrations/meta) · `@ownside/meta` · `meta()` · marketing · Events, Custom, Pages
+- [Microsoft Advertising](/docs/integrations/microsoft-uet) · `@ownside/microsoft-uet` · `microsoftUet()` · marketing · Events, Custom, Pages
+- [OpenAI Pixel](/docs/integrations/openai) · `@ownside/openai` · `openai()` · marketing · Events, Pages
+- [Pinterest Tag](/docs/integrations/pinterest) · `@ownside/pinterest` · `pinterest()` · marketing · Events, Custom, Pages
+- [Reddit Pixel](/docs/integrations/reddit) · `@ownside/reddit` · `reddit()` · marketing · Events, Custom, Pages
+- [Snap Pixel](/docs/integrations/snapchat) · `@ownside/snapchat` · `snapchat()` · marketing · Events, Custom, Pages
+- [The Trade Desk](/docs/integrations/the-trade-desk) · `@ownside/the-trade-desk` · `theTradeDesk()` · marketing · Events, Custom, Pages
+- [TikTok Pixel](/docs/integrations/tiktok) · `@ownside/tiktok` · `tiktok()` · marketing · Events, Custom, Pages
+- [Vector](/docs/integrations/vector) · `@ownside/vector` · `vector()` · marketing · Pages
+- [X Pixel](/docs/integrations/x) · `@ownside/x` · `x()` · marketing · Conversions, Pages
 
 ## Analytics
 
-- [Adobe Analytics](/docs/integrations/adobe-analytics) · `@ownside/adobe-analytics`
-- [Ahrefs Web Analytics](/docs/integrations/ahrefs) · `@ownside/ahrefs`
-- [Amplitude](/docs/integrations/amplitude) · `@ownside/amplitude`
-- [Clay](/docs/integrations/clay) · `@ownside/clay`
-- [Clearbit](/docs/integrations/clearbit) · `@ownside/clearbit`
-- [Cloudflare Web Analytics](/docs/integrations/cloudflare-web-analytics) · `@ownside/cloudflare-web-analytics`
-- [Databuddy](/docs/integrations/databuddy) · `@ownside/databuddy`
-- [Default](/docs/integrations/default-com) · `@ownside/default-com`
-- [Fathom Analytics](/docs/integrations/fathom) · `@ownside/fathom`
-- [FullStory](/docs/integrations/fullstory) · `@ownside/fullstory`
-- [Gainsight PX](/docs/integrations/gainsight-px) · `@ownside/gainsight-px`
-- [Google Tag](/docs/integrations/gtag) · `@ownside/gtag`
-- [Heap](/docs/integrations/heap) · `@ownside/heap`
-- [Hightouch](/docs/integrations/hightouch) · `@ownside/hightouch`
-- [Hotjar](/docs/integrations/hotjar) · `@ownside/hotjar`
-- [HubSpot](/docs/integrations/hubspot) · `@ownside/hubspot`
-- [LogRocket](/docs/integrations/logrocket) · `@ownside/logrocket`
-- [Lucky Orange](/docs/integrations/lucky-orange) · `@ownside/lucky-orange`
-- [Matomo](/docs/integrations/matomo) · `@ownside/matomo`
-- [Microsoft Clarity](/docs/integrations/clarity) · `@ownside/clarity`
-- [Mixpanel](/docs/integrations/mixpanel) · `@ownside/mixpanel`
-- [OneDollarStats](/docs/integrations/one-dollar-stats) · `@ownside/one-dollar-stats`
-- [Oracle Eloqua](/docs/integrations/eloqua) · `@ownside/eloqua`
-- [Pendo](/docs/integrations/pendo) · `@ownside/pendo`
-- [Pirsch Analytics](/docs/integrations/pirsch) · `@ownside/pirsch`
-- [Plausible Analytics](/docs/integrations/plausible) · `@ownside/plausible`
-- [PostHog](/docs/integrations/posthog) · `@ownside/posthog`
-- [Promptwatch](/docs/integrations/promptwatch) · `@ownside/promptwatch`
-- [RB2B](/docs/integrations/rb2b) · `@ownside/rb2b`
-- [Revnu](/docs/integrations/revnu) · `@ownside/revnu`
-- [RudderStack](/docs/integrations/rudderstack) · `@ownside/rudderstack`
-- [Rybbit](/docs/integrations/rybbit) · `@ownside/rybbit`
-- [Segment](/docs/integrations/segment) · `@ownside/segment`
-- [Sentry](/docs/integrations/sentry) · `@ownside/sentry`
-- [Statable](/docs/integrations/statable) · `@ownside/statable`
-- [Umami](/docs/integrations/umami) · `@ownside/umami`
-- [Vercel Speed Insights](/docs/integrations/vercel-speed-insights) · `@ownside/vercel-speed-insights`
-- [Vercel Web Analytics](/docs/integrations/vercel-analytics) · `@ownside/vercel-analytics`
+- [Adobe Analytics](/docs/integrations/adobe-analytics) · `@ownside/adobe-analytics` · `adobeAnalytics()` · measurement · Events, Custom, Pages
+- [Ahrefs Web Analytics](/docs/integrations/ahrefs) · `@ownside/ahrefs` · `ahrefs()` · measurement · Events, Custom, Pages
+- [Amplitude](/docs/integrations/amplitude) · `@ownside/amplitude` · `amplitude()` · measurement · Events, Custom, Pages, Vitals, RUM
+- [Clay](/docs/integrations/clay) · `@ownside/clay` · `clay()` · marketing · Events, Custom
+- [Clearbit](/docs/integrations/clearbit) · `@ownside/clearbit` · `clearbit()` · marketing · Events, Custom, Pages
+- [Cloudflare Web Analytics](/docs/integrations/cloudflare-web-analytics) · `@ownside/cloudflare-web-analytics` · `cloudflareWebAnalytics()` · measurement · Vitals
+- [Databuddy](/docs/integrations/databuddy) · `@ownside/databuddy` · `databuddy()` · measurement · Events, Custom, Vitals, RUM
+- [Default](/docs/integrations/default-com) · `@ownside/default-com` · `defaultCom()` · marketing · Consent only
+- [Fathom Analytics](/docs/integrations/fathom) · `@ownside/fathom` · `fathom()` · measurement · Events, Custom, Pages
+- [FullStory](/docs/integrations/fullstory) · `@ownside/fullstory` · `fullstory()` · measurement · Events, Custom
+- [Gainsight PX](/docs/integrations/gainsight-px) · `@ownside/gainsight-px` · `gainsightPx()` · marketing · Events, Custom, Pages
+- [Google Tag](/docs/integrations/gtag) · `@ownside/gtag` · `googleAnalytics()` · measurement · Events, Custom, Pages, Vitals, RUM
+- [Heap](/docs/integrations/heap) · `@ownside/heap` · `heap()` · measurement · Events, Custom, Pages
+- [Hightouch](/docs/integrations/hightouch) · `@ownside/hightouch` · `hightouch()` · marketing · Events, Custom, Pages
+- [Hotjar](/docs/integrations/hotjar) · `@ownside/hotjar` · `hotjar()` · measurement · Events, Custom, Pages
+- [HubSpot](/docs/integrations/hubspot) · `@ownside/hubspot` · `hubspot()` · marketing · Events, Custom, Pages
+- [LogRocket](/docs/integrations/logrocket) · `@ownside/logrocket` · `logrocket()` · measurement · Events, Custom
+- [Lucky Orange](/docs/integrations/lucky-orange) · `@ownside/lucky-orange` · `luckyOrange()` · measurement · Events, Custom, Vitals
+- [Matomo](/docs/integrations/matomo) · `@ownside/matomo` · `matomo()` · measurement · Events, Custom, Pages
+- [Microsoft Clarity](/docs/integrations/clarity) · `@ownside/clarity` · `clarity()` · measurement · Events, Custom
+- [Mixpanel](/docs/integrations/mixpanel) · `@ownside/mixpanel` · `mixpanel()` · measurement · Events, Custom, Pages, Vitals, RUM
+- [OneDollarStats](/docs/integrations/one-dollar-stats) · `@ownside/one-dollar-stats` · `oneDollarStats()` · measurement · Events, Custom, Pages
+- [Oracle Eloqua](/docs/integrations/eloqua) · `@ownside/eloqua` · `eloqua()` · marketing · Pages
+- [Pendo](/docs/integrations/pendo) · `@ownside/pendo` · `pendo()` · marketing · Events, Custom, Pages
+- [Pirsch Analytics](/docs/integrations/pirsch) · `@ownside/pirsch` · `pirsch()` · measurement · Events, Custom, Pages
+- [Plausible Analytics](/docs/integrations/plausible) · `@ownside/plausible` · `plausible()` · measurement · Events, Custom, Pages
+- [PostHog](/docs/integrations/posthog) · `@ownside/posthog` · `posthog()` · measurement · Events, Custom, Pages, Vitals, RUM
+- [Promptwatch](/docs/integrations/promptwatch) · `@ownside/promptwatch` · `promptwatch()` · measurement · Events, Custom, Pages
+- [RB2B](/docs/integrations/rb2b) · `@ownside/rb2b` · `rb2b()` · marketing · Consent only
+- [Revnu](/docs/integrations/revnu) · `@ownside/revnu` · `revnu()` · marketing · Checkout only
+- [RudderStack](/docs/integrations/rudderstack) · `@ownside/rudderstack` · `rudderstack()` · marketing · Events, Custom, Pages
+- [Rybbit](/docs/integrations/rybbit) · `@ownside/rybbit` · `rybbit()` · measurement · Events, Custom, Pages, Vitals, RUM
+- [Segment](/docs/integrations/segment) · `@ownside/segment` · `segment()` · marketing · Events, Custom, Pages
+- [Sentry](/docs/integrations/sentry) · `@ownside/sentry` · `sentry()` · measurement · Vitals, RUM
+- [Statable](/docs/integrations/statable) · `@ownside/statable` · `statable()` · measurement · Events, Custom
+- [Umami](/docs/integrations/umami) · `@ownside/umami` · `umami()` · measurement · Events, Custom, Pages
+- [Vercel Speed Insights](/docs/integrations/vercel-speed-insights) · `@ownside/vercel-speed-insights` · `vercelSpeedInsights()` · measurement · Vitals
+- [Vercel Web Analytics](/docs/integrations/vercel-analytics) · `@ownside/vercel-analytics` · `vercelAnalytics()` · measurement · Events, Custom, Pages, Vitals, RUM
 
 ## Chat and experience
 
-- [Ada](/docs/integrations/ada) · `@ownside/ada`
-- [Adobe Target](/docs/integrations/adobe-target) · `@ownside/adobe-target`
-- [Appcues](/docs/integrations/appcues) · `@ownside/appcues`
-- [Crisp](/docs/integrations/crisp) · `@ownside/crisp`
-- [Dynamic Yield](/docs/integrations/dynamic-yield) · `@ownside/dynamic-yield`
-- [Front Chat](/docs/integrations/front-chat) · `@ownside/front-chat`
-- [Gorgias Chat](/docs/integrations/gorgias) · `@ownside/gorgias`
-- [Intercom](/docs/integrations/intercom) · `@ownside/intercom`
-- [Optimizely Web Experimentation](/docs/integrations/optimizely) · `@ownside/optimizely`
-- [Wisepops](/docs/integrations/wisepops) · `@ownside/wisepops`
-- [Zendesk Messaging](/docs/integrations/zendesk) · `@ownside/zendesk`
+- [Ada](/docs/integrations/ada) · `@ownside/ada` · `ada()` · marketing · Consent only
+- [Adobe Target](/docs/integrations/adobe-target) · `@ownside/adobe-target` · `adobeTarget()` · marketing · Events, Custom, Pages
+- [Appcues](/docs/integrations/appcues) · `@ownside/appcues` · `appcues()` · marketing · Events, Custom, Pages
+- [Crisp](/docs/integrations/crisp) · `@ownside/crisp` · `crisp()` · marketing · Events, Custom
+- [Dynamic Yield](/docs/integrations/dynamic-yield) · `@ownside/dynamic-yield` · `dynamicYield()` · marketing · Events, Custom, Pages
+- [Front Chat](/docs/integrations/front-chat) · `@ownside/front-chat` · `frontChat()` · marketing · Consent only
+- [Gorgias Chat](/docs/integrations/gorgias) · `@ownside/gorgias` · `gorgias()` · marketing · Consent only
+- [Intercom](/docs/integrations/intercom) · `@ownside/intercom` · `intercom()` · marketing · Events, Custom
+- [Optimizely Web Experimentation](/docs/integrations/optimizely) · `@ownside/optimizely` · `optimizely()` · marketing · Events, Custom
+- [Wisepops](/docs/integrations/wisepops) · `@ownside/wisepops` · `wisepops()` · marketing · Events, Custom, Pages
+- [Zendesk Messaging](/docs/integrations/zendesk) · `@ownside/zendesk` · `zendesk()` · marketing · Consent only
 
 ## Email and SMS
 
-- [ActiveCampaign](/docs/integrations/activecampaign) · `@ownside/activecampaign`
-- [Attentive](/docs/integrations/attentive) · `@ownside/attentive`
-- [Customer.io](/docs/integrations/customer-io) · `@ownside/customer-io`
-- [Insider One](/docs/integrations/insider) · `@ownside/insider`
-- [Klaviyo](/docs/integrations/klaviyo) · `@ownside/klaviyo`
-- [Marketo Munchkin](/docs/integrations/marketo) · `@ownside/marketo`
-- [Salesforce Account Engagement (Pardot)](/docs/integrations/pardot) · `@ownside/pardot`
+- [ActiveCampaign](/docs/integrations/activecampaign) · `@ownside/activecampaign` · `activeCampaign()` · marketing · Pages
+- [Attentive](/docs/integrations/attentive) · `@ownside/attentive` · `attentive()` · marketing · Cart, checkout, purchase, Pages
+- [Customer.io](/docs/integrations/customer-io) · `@ownside/customer-io` · `customerIo()` · marketing · Events, Custom, Pages
+- [Insider One](/docs/integrations/insider) · `@ownside/insider` · `insider()` · marketing · Events, Custom
+- [Klaviyo](/docs/integrations/klaviyo) · `@ownside/klaviyo` · `klaviyo()` · marketing · Events, Custom
+- [Marketo Munchkin](/docs/integrations/marketo) · `@ownside/marketo` · `marketo()` · marketing · Pages
+- [Salesforce Account Engagement (Pardot)](/docs/integrations/pardot) · `@ownside/pardot` · `pardot()` · marketing · Pages
 
 ## Tag managers
 
-- [Cloudflare Zaraz](/docs/integrations/cloudflare-zaraz) · `@ownside/cloudflare-zaraz`
-- [Google Tag Manager](/docs/integrations/google-tag-manager) · `@ownside/google-tag-manager`
+- [Cloudflare Zaraz](/docs/integrations/cloudflare-zaraz) · `@ownside/cloudflare-zaraz` · `cloudflareZaraz()` · marketing · Events, Custom, Pages
+- [Google Tag Manager](/docs/integrations/google-tag-manager) · `@ownside/google-tag-manager` · `googleTagManager()` · marketing · Events, Custom, Pages

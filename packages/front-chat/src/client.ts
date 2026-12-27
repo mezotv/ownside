@@ -188,7 +188,7 @@ export const createEngine = (
 };
 
 /** A Front chat without page globals. */
-export const frontChat = (options: FrontChatOptions) => {
+export const createFrontChat = (options: FrontChatOptions) => {
   const { chatId, consent, labels, storage, ...init } = options;
   if (!chatId.trim()) {
     throw new TypeError("Front Chat needs a chatId.");

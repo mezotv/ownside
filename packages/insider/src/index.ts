@@ -158,7 +158,7 @@ const connect = (
 };
 
 /** Describe visitors and pages to Insider. */
-export const insider = (options: InsiderOptions) => {
+export const createInsider = (options: InsiderOptions) => {
   const entries: Entries = [];
   const { collected, drain, queue, tag } = connect(
     { ...options, partner: { ...options.partner, inioa: true } },

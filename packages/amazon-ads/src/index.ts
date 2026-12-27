@@ -187,7 +187,7 @@ export interface AmazonEventOptions {
   tagId?: string;
 }
 
-export const amazonAds = ({
+export const createAmazonAds = ({
   amazonConsent,
   sessionCookie = true,
   tagId,

@@ -1,4 +1,5 @@
 import type { Fields } from "@ownside/core/values";
+import type { observeVitals } from "@ownside/core/vitals";
 
 import type { CookieScope } from "./cookie-store.js";
 import type { AmplitudeEvent } from "./events.js";
@@ -157,6 +158,8 @@ export interface IngestionMetadata {
   sourceVersion?: string;
 }
 export interface AmplitudeOptions {
+  /** Share the page's existing vitals observer when supplied. */
+  measureVitals?: typeof observeVitals | undefined;
   appVersion?: string;
   /** What to collect automatically. */
   autocapture?: Autocapture;

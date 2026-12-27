@@ -1,5 +1,6 @@
 import type { Engine } from "./engine.js";
 import type { ReplaySettings } from "./replay-settings.js";
+import type { ReplayStart } from "./replay-start.js";
 import type { Properties } from "./values.js";
 
 export type TriggerState =
@@ -76,6 +77,7 @@ export interface Triggers {
   readonly waiting: string[];
   onUrl: (url: string) => void;
   onEvent: (event: string, properties: Properties) => void;
+  onPending: (pending: ReplayStart) => void;
   decide: (sessionId: string) => void;
   /** Turn recording on, whatever the settings say. */
   force: (kind: TriggerKind | "flag" | "sampling") => void;

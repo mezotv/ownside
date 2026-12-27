@@ -9,7 +9,7 @@ import type { ZendeskOptions } from "./options.js";
 import type { ZendeskArgument, ZendeskCommand } from "./page-calls.js";
 import { version } from "./wire.js";
 
-export { zendeskMessenger } from "./client.js";
+export { createZendesk } from "./client.js";
 export { ZendeskError } from "./errors.js";
 export type { ZendeskMessage } from "./client.js";
 export type { ZendeskResult } from "./commands.js";

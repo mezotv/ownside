@@ -1,6 +1,6 @@
 {
   "name": "@ownside/amazon-ads",
-  "version": "0.0.1",
+  "version": "0.2.0",
   "description": "Local TypeScript implementation of Amazon Ads tag",
   "homepage": "https://ownside.dev",
   "license": "MIT",

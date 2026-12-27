@@ -8,7 +8,7 @@ import {
 import { installations as createRegistry } from "@ownside/core/lifecycle";
 import { request } from "@ownside/core/request";
 import { tryBeacon } from "@ownside/core/transport";
-import { observeVitals } from "@ownside/core/vitals";
+import { documentVisit, observeVitals } from "@ownside/core/vitals";
 import type { Metric, VitalNavigationType } from "@ownside/core/vitals";
 
 import { describeBrowser } from "./browser.js";
@@ -100,9 +100,9 @@ const cleanUrl = (url: string) => {
 };
 
 /** Report page views and Web Vitals to Cloudflare Web Analytics. */
-export const cloudflareWebAnalytics = (
+export const createCloudflareWebAnalytics = (
   options: CloudflareWebAnalyticsOptions,
-  measure: typeof observeVitals = observeVitals
+  measure: typeof observeVitals | false = observeVitals
 ) => {
   const { consent = true, forward, icTag, send, version } = options;
   const siteToken = options.token?.trim();
@@ -123,7 +123,7 @@ export const cloudflareWebAnalytics = (
     let typed = false;
     let view: PageView = {
       id: crypto.randomUUID(),
-      navigationType: "navigate",
+      navigationType: documentVisit().navigationType,
       referrer: document.referrer,
       time: 0,
       url: location.href,
@@ -161,6 +161,9 @@ export const cloudflareWebAnalytics = (
     });
 
     const sendVitals = (url: string) => {
+      if (!measure) {
+        return;
+      }
       const vitals: CollectedVitals = collector.take();
       const event = {
         ...describe(EventKind.Vitals, url),
@@ -232,20 +235,24 @@ export const cloudflareWebAnalytics = (
       sendPageView(url);
     };
 
-    const vitals = measure(
-      (metric) => {
-        if (!typed) {
-          typed = true;
-          view.navigationType = metric.navigationType;
+    const vitals =
+      measure &&
+      measure(
+        (metric) => {
+          if (!typed) {
+            typed = true;
+            view.navigationType = metric.navigationType;
+          }
+          collect(metric);
+        },
+        {
+          reportAllChanges: ["CLS", "LCP"],
+          softNavigations: ["CLS", "INP", "LCP"],
         }
-        collect(metric);
-      },
-      {
-        reportAllChanges: ["CLS", "LCP"],
-        softNavigations: ["CLS", "INP", "LCP"],
-      }
-    );
-    signal.addEventListener("abort", vitals.dispose);
+      );
+    if (vitals) {
+      signal.addEventListener("abort", vitals.dispose);
+    }
     document.addEventListener(
       "visibilitychange",
       () => {
@@ -307,7 +314,7 @@ export const cloudflareWebAnalytics = (
   };
 };
 export type CloudflareWebAnalyticsClient = ReturnType<
-  typeof cloudflareWebAnalytics
+  typeof createCloudflareWebAnalytics
 >;
 
 const registry = createRegistry<Host, CloudflareWebAnalyticsClient>();
@@ -324,7 +331,7 @@ export const installCloudflareWebAnalytics = (
     }
     const { consent, ...config } = options;
     const settings = { load: "single", ...config, ...host.__cfBeacon };
-    const client = cloudflareWebAnalytics(
+    const client = createCloudflareWebAnalytics(
       { ...settings, ...(consent !== undefined && { consent }) },
       measure
     );

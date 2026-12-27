@@ -14,29 +14,64 @@ These packages are experimental. No package has been tested with a live vendor a
 
 Follow the [quickstart](https://ownside.dev/docs/guides/quickstart) or [browse all integrations](https://ownside.dev/docs/integrations). The [documentation source](docs/index.mdx) lives alongside the packages.
 
-Install a single integration to keep your dependency list small.
+Using Nuxt? Follow the [Nuxt quickstart](https://ownside.dev/docs/frameworks/nuxt/quickstart) to load vendors after consent with `ownside/nuxt` and prevent early prefetching with `ownside/nuxt/config`. Both come with `ownside`.
+
+### One handler for your vendors
+
+`createOwnside` manages consent for all 72 integrations. Of these, 58 accept events and 53 accept custom events. Call `track()` once to send a validated event to each eligible vendor. The [integration directory](https://ownside.dev/docs/integrations) lists what each vendor accepts. Set `capture: { webVitals: true }` to share Core Web Vitals across compatible providers after measurement consent.
+
+```sh
+npm install ownside
+```
+
+```ts
+import { createOwnside, meta, posthog } from "ownside";
+
+export const ownside = createOwnside({
+  consent: { marketing: "pending", measurement: "pending" },
+  vendors: [meta({ pixelId: "123456789" }), posthog({ token: "phc_123" })],
+});
+
+ownside.track("purchase", {
+  currency: "GBP",
+  items: [{ id: "sku-1" }],
+  order_id: "order-9",
+  value: 32.5,
+});
+
+// Call this when the visitor chooses. Until then, events wait in memory.
+ownside.consent({ marketing: "denied", measurement: "granted" });
+```
+
+Read the [event handler guide](packages/events/README.md) for the events, custom events, results and known limits.
+
+### One client for one vendor
+
+Use the standalone client for vendor-specific APIs such as identification, chat controls and advanced configuration. Install a single integration to keep your dependency list small.
 
 ```sh
 npm install @ownside/meta
 ```
 
 ```ts
-import { metaPixel } from "@ownside/meta";
+import { createMetaPixel } from "@ownside/meta";
 
-const pixel = metaPixel({ pixelId: "123456789", consent: "revoke" });
+const pixel = createMetaPixel({ pixelId: "123456789", consent: "revoke" });
 
 // Run these calls after the visitor grants permission.
 pixel.consent("grant");
 pixel.pageView();
 ```
 
-For access to all 72 integrations, install [`ownside`](packages/ownside/README.md) with `npm install ownside`. Each named export is a vendor namespace. For example, `meta.metaPixel` uses the same client as `@ownside/meta`.
+For access to all 72 integrations, install [`ownside`](packages/ownside/README.md) with `npm install ownside`. Each vendor has its own entry point with the same exports as its package. For example, `ownside/meta` matches `@ownside/meta`.
 
 ```ts
-import { meta } from "ownside";
+import { createMetaPixel } from "ownside/meta";
 
-const pixel = meta.metaPixel({ pixelId: "123456789", consent: "revoke" });
+const pixel = createMetaPixel({ pixelId: "123456789", consent: "revoke" });
 ```
+
+Client names follow one rule. `createX` starts a typed client and `installX` takes over a vendor's existing snippet, so `createMetaPixel` pairs with `installMetaPixel`.
 
 ## Packages
 
@@ -157,6 +192,7 @@ These recordings run in Chromium only. In CI, Firefox and WebKit run only the st
 | Package | Purpose | Used by |
 | --- | --- | --- |
 | [`@ownside/core`](packages/core/README.md) | Cookies, storage, requests, navigation, consent lifecycle and Web Vitals | Every provider |
+| [`@ownside/events`](packages/events/README.md) | The event handler `createOwnside`, and a warning when one account is loaded twice | All 72 integrations through `ownside` |
 | [`@ownside/widget`](packages/widget/README.md) | Isolated chat windows, modals, tooltips and banners | 16 providers |
 | [`@ownside/replay`](packages/replay/README.md) | Session recording in the rrweb event format | 12 providers |
 | [`@ownside/analytics-js`](packages/analytics-js/README.md) | The Analytics.js event model | Segment, RudderStack, Hightouch and Customer.io |

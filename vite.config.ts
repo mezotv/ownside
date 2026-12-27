@@ -24,10 +24,10 @@ export default defineConfig({
       { name: "vite-plus", specifier: "vite-plus/oxlint-plugin" },
     ],
     overrides: [
-      // The umbrella entry point re-exports all vendors. Oxlint can only
+      // The umbrella entry points re-export the vendors. Oxlint can only
       // count their modules after the workspace dependencies are built.
       {
-        files: ["packages/ownside/src/index.ts"],
+        files: ["packages/ownside/src/**/*.ts"],
         rules: { "oxc/no-barrel-file": "off" },
       },
     ],

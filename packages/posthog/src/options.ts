@@ -1,3 +1,4 @@
+import type { observeVitals } from "@ownside/core/vitals";
 import type { CanvasRegion } from "@ownside/replay/canvas";
 import type { InputKind } from "@ownside/replay/privacy";
 import type { SamplingOptions } from "@ownside/replay/record";
@@ -86,6 +87,8 @@ export interface PageviewOptions {
 }
 
 export interface PerformanceOptions {
+  /** Share the page's existing vitals observer when supplied. */
+  measureVitals?: typeof observeVitals | undefined;
   network_timing?: boolean;
   web_vitals?: boolean;
   web_vitals_allowed_metrics?: VitalMetric[];
@@ -380,6 +383,7 @@ export interface PostHogOptions {
   custom_campaign_params?: string[];
   save_referrer?: boolean;
   mask_personal_data_properties?: boolean;
+  clean_address?: (url: string) => string;
   custom_personal_data_properties?: string[];
   disable_capture_url_hashes?: boolean;
   get_current_url?: (url: string) => string;

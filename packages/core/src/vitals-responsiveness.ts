@@ -8,12 +8,14 @@ import {
 import type { Visit } from "./vitals-metrics.js";
 
 export const trackInp = (context: Context): Tracker => {
-  const { describe, includeProcessedEvents, schedule } = context;
+  const { attribution, schedule } = context;
+  const hook = attribution?.createInp();
   const counter = createInteractionCounter();
-  const log = new InteractionLog(counter, describe, includeProcessedEvents);
-  const gauge = context.gauge("INP", (value, entries, visit) =>
-    log.attribute(value, entries, visit.navigationStartTime)
-  );
+  const log = new InteractionLog(counter);
+  const gauge = context.gauge("INP", hook?.attribute);
+  if (context.since > 0) {
+    log.reset();
+  }
   // Selectors and sorting can wait until the interaction has been presented.
   let waiting: (EventEntry | Visit)[] = [];
   const update = () => {
@@ -29,6 +31,7 @@ export const trackInp = (context: Context): Tracker => {
   };
   const begin = (visit: Visit) => {
     log.reset();
+    hook?.onReset();
     gauge.begin(visit);
   };
   const drain = () => {
@@ -36,6 +39,7 @@ export const trackInp = (context: Context): Tracker => {
     waiting = [];
     for (const item of batch) {
       if ("entryType" in item) {
+        hook?.onEntry(item);
         log.add(item);
       } else {
         update();
@@ -44,13 +48,15 @@ export const trackInp = (context: Context): Tracker => {
       }
     }
     update();
-    log.prune();
+    hook?.onPrune(log.ids());
   };
   if (!counter.native && supports("event")) {
     const estimator = new PerformanceObserver((list) => {
       // SAFETY: This observer only receives entries of the "event" type.
       for (const entry of list.getEntries() as EventEntry[]) {
-        counter.observe(entry);
+        if (entry.startTime >= context.since) {
+          counter.observe(entry);
+        }
       }
     });
     // SAFETY: The DOM library omits the durationThreshold option for event entries.
@@ -67,7 +73,7 @@ export const trackInp = (context: Context): Tracker => {
       if (entry.entryType === "event" || entry.entryType === "first-input") {
         waiting.push(entry);
       } else if (entry.entryType === "long-animation-frame") {
-        log.addLongFrame(entry);
+        hook?.onLongFrame(entry);
       }
     },
     finalize() {

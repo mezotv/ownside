@@ -330,9 +330,9 @@ const createClient = (
 };
 
 /** Start Vercel Web Analytics without adding anything to the page's globals. */
-export const vercelAnalytics = (options: AnalyticsOptions = {}) =>
+export const createVercelAnalytics = (options: AnalyticsOptions = {}) =>
   createClient(options).client;
-export type AnalyticsClient = ReturnType<typeof vercelAnalytics>;
+export type AnalyticsClient = ReturnType<typeof createVercelAnalytics>;
 
 interface Host extends Window {
   va?: (...command: AnalyticsCommand) => void;

@@ -1,6 +1,6 @@
 {
   "name": "@ownside/default-com",
-  "version": "0.0.1",
+  "version": "0.2.0",
   "description": "Local TypeScript implementation of Default.com pixel",
   "homepage": "https://ownside.dev",
   "license": "MIT",

@@ -2,14 +2,18 @@
 
 An experimental, independent implementation of [Heap's web library](https://developers.heap.io/docs/web), version 5. It covers events, users, sessions, page views, snapshots, autocapture, transformers, adapters, cross-domain links, retries, and the links to Contentsquare, Auryc and LogRocket. Bundle the ESM package with your application. It loads no remote code.
 
+## Use the event handler
+
+Import `heap` from `ownside` and add `heap(options)` to the `vendors` array in [`createOwnside`](https://ownside.dev/docs/reference/events). Use the client options below and set consent on the handler. This integration starts with **measurement** consent. All five standard events keep their names. The handler forwards page views. Declared custom events are included.
+
 ## Typed client
 
 Create the client after the visitor grants permission, or pass `consent: false` and grant it later. Creating a client adds nothing to `window.heap`.
 
 ```ts
-import { heap } from "@ownside/heap";
+import { createHeap } from "@ownside/heap";
 
-const analytics = heap({ envId: "YOUR_ENVIRONMENT_ID" });
+const analytics = createHeap({ envId: "YOUR_ENVIRONMENT_ID" });
 analytics.identify("user-1");
 analytics.addUserProperties({ plan: "pro" });
 analytics.track("Order Completed", { total: 42.5 });

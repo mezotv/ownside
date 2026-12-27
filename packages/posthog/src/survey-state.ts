@@ -41,7 +41,11 @@ export const forgetSurveys = () => {
   writeStorage("localStorage", lastShownKey, null);
   try {
     for (const key of Object.keys(globalThis.localStorage)) {
-      if (/^(?:abandonedSurvey|inProgressSurvey|seenSurvey)_/u.test(key)) {
+      if (
+        /^(?:abandonedSurvey|completedSurvey|inProgressSurvey|seenSurvey)_/u.test(
+          key
+        )
+      ) {
         writeStorage("localStorage", key, null);
       }
     }

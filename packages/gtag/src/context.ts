@@ -9,6 +9,8 @@ import type { LayerReader } from "./user-fields.js";
 
 /** What all destinations of one tag share. */
 export interface Context {
+  /** Shortens the addresses of an Analytics hit when it leaves. */
+  cleanAddress?: ((address: string) => string) | undefined;
   /** Send an event to one destination, as if the page had done so. */
   dispatch: (
     destination: string,
@@ -33,6 +35,8 @@ export interface Context {
 
 /** One property, advertising account or Floodlight configuration. */
 export interface Destination {
+  /** Count an event against the limits now. Returns undefined when it is dropped. */
+  admit?: () => TagEvent["limits"];
   /** Send what is waiting. */
   flush: () => void;
   /** Send the event. Calls `done` once the event no longer needs the page. */

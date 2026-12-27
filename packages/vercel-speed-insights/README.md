@@ -2,12 +2,20 @@
 
 An experimental, independent implementation of the [Vercel Speed Insights](https://vercel.com/docs/speed-insights) script. Bundle the ESM package with your application. It measures Web Vitals in the browser, posts them to your Vercel deployment and loads no remote code or settings.
 
+## Use the event handler
+
+Import `vercelSpeedInsights` from `ownside` and add `vercelSpeedInsights(options)` to the `vendors` array in [`createOwnside`](https://ownside.dev/docs/reference/events). Use the client options below and set consent on the handler. This integration starts with **measurement** consent. The handler manages startup, withdrawal and disposal. It skips named events and page views.
+
+Speed Insights collects Web Vitals after a grant. Use `vercelAnalytics()` alongside it for page views and named events.
+
+Set `capture.webVitals` to `true` on the handler. Speed Insights uses the shared observer and keeps its own sampling and route settings.
+
 ## Typed client
 
 ```ts
-import { vercelSpeedInsights } from "@ownside/vercel-speed-insights";
+import { createVercelSpeedInsights } from "@ownside/vercel-speed-insights";
 
-const insights = vercelSpeedInsights({ route: "/products/[id]" });
+const insights = createVercelSpeedInsights({ route: "/products/[id]" });
 
 // After a client-side navigation, pass the new route pattern.
 insights.setRoute({ route: "/cart" });

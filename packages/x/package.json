@@ -1,6 +1,6 @@
 {
   "name": "@ownside/x",
-  "version": "0.0.1",
+  "version": "0.2.0",
   "description": "X Pixel event client and twq adapter without remote JavaScript",
   "homepage": "https://ownside.dev",
   "license": "MIT",

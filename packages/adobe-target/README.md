@@ -2,6 +2,10 @@
 
 An experimental, independent implementation of the [Adobe Experience Platform Web SDK](https://experienceleague.adobe.com/en/docs/experience-platform/collection/js/js-overview), which serves Adobe Target, and of [at.js 2](https://experienceleague.adobe.com/en/docs/target-dev/developer/client-side/at-js-implementation/overview), the older Target library. Bundle the ESM package with your application. It talks to the Edge Network at `edge.adobedc.net`, or to your Target server with at.js. It shows offers and messages, and reports what visitors do with them. It loads no remote code.
 
+## Use the event handler
+
+Import `adobeTarget` from `ownside` and add `adobeTarget(options)` to the `vendors` array in [`createOwnside`](https://ownside.dev/docs/reference/events). Use the client options below and set consent on the handler. This integration starts with **marketing** consent. All five standard events keep their names. The handler forwards page views. For custom events, include `shareWith: ["adobe-target"]` in the declaration.
+
 ## Typed client
 
 ```ts

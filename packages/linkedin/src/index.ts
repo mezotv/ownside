@@ -1,4 +1,5 @@
 import { installations as createRegistry } from "@ownside/core/lifecycle";
+import { accountClaims } from "@ownside/events/accounts";
 
 import { startActions } from "./actions.js";
 import {
@@ -6,6 +7,7 @@ import {
   currentUrl,
   hashEmail,
   image,
+  lasting,
   newPage,
 } from "./browser.js";
 import type { LinkedInWindow, UserData, Lintrk } from "./browser.js";
@@ -28,7 +30,17 @@ export interface InstallOptions {
   diagnostics?: boolean;
   websiteActions?: boolean;
   consent?: boolean;
+  /** Send with requests that outlive the page, in place of images. */
+  keepalive?: boolean;
 }
+
+const claim = (route: string, ids: readonly PartnerId[]) => {
+  const claims = accountClaims(route);
+  for (const id of ids) {
+    claims.add(`linkedin:${id}`);
+  }
+  return claims.release;
+};
 
 const client = (
   browser: LinkedInWindow,
@@ -67,7 +79,12 @@ const client = (
         activate();
       }
     };
-    image(browser, url, requests.signal, auto ? loaded : event.commandCallback);
+    const notify = auto ? loaded : event.commandCallback;
+    if (config.keepalive) {
+      lasting(browser, url, requests.signal, notify);
+    } else {
+      image(browser, url, requests.signal, notify);
+    }
   };
   const error = (message: string) => {
     const pid = encodeURIComponent(ids().join(","));
@@ -179,7 +196,7 @@ const client = (
   };
 };
 
-export const linkedin = (options: LinkedInOptions) => {
+export const createLinkedIn = (options: LinkedInOptions) => {
   const configured = Array.isArray(options.partnerId)
     ? options.partnerId
     : [options.partnerId];
@@ -190,8 +207,13 @@ export const linkedin = (options: LinkedInOptions) => {
   ) {
     throw new TypeError("LinkedIn needs numeric partner IDs");
   }
-  const { pageView, conversion, track, setConsent, setUserData, dispose } =
-    client(window, () => ids, options);
+  const runtime = client(window, () => ids, options);
+  const { pageView, conversion, track, setConsent, setUserData } = runtime;
+  const release = claim("createLinkedIn()", ids);
+  const dispose = () => {
+    release();
+    runtime.dispose();
+  };
   return { conversion, dispose, pageView, setConsent, setUserData, track };
 };
 
@@ -215,6 +237,7 @@ export const installLinkedIn = (options: InstallOptions = {}): Installation => {
     ...options,
   });
   runtime.init();
+  const release = claim("installLinkedIn()", partnerIds(browser));
   browser.lintrk = runtime.lintrk;
   for (const queued of previous?.q?.splice(0) ?? []) {
     runtime.lintrk(...queued);
@@ -236,6 +259,7 @@ export const installLinkedIn = (options: InstallOptions = {}): Installation => {
   const installation = {
     dispose() {
       disposed = true;
+      release();
       runtime.dispose();
       installations.release(browser, installation);
       if (browser.lintrk !== runtime.lintrk) {

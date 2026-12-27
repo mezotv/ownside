@@ -292,7 +292,7 @@ const createQueue = (recorder: Recorder) => {
 const state = (allowed: boolean) => (allowed ? "granted" : "denied");
 
 /** Record heatmaps, sessions and page insights for one Clarity project. */
-export const clarity = (options: ClarityOptions) => {
+export const createClarity = (options: ClarityOptions) => {
   if (!options.projectId) {
     throw new TypeError("Expected a Clarity project ID");
   }
@@ -371,7 +371,7 @@ export const clarity = (options: ClarityOptions) => {
     upgrade: (reason: string) => send("upgrade", reason),
   };
 };
-export type Clarity = ReturnType<typeof clarity>;
+export type Clarity = ReturnType<typeof createClarity>;
 
 const installGlobal = (host: Globals, options: InstallOptions) => {
   if (host.clarity?.v || host.clarity?.t) {

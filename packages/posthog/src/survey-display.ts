@@ -13,6 +13,7 @@ import type { Survey } from "./survey-model.js";
 import { SurveyPopup } from "./survey-popup.js";
 import type { PopupOptions } from "./survey-popup.js";
 import { announce, pageEvents } from "./survey-report.js";
+import type { SurveyVisitor } from "./survey-report.js";
 import {
   besideElement,
   findSurveyHost,
@@ -46,6 +47,7 @@ export interface DisplayOptions {
 }
 
 interface Focus {
+  sameVisitor: SurveyVisitor | undefined;
   language: string | undefined;
   options: DisplayOptions;
   popup: SurveyPopup | undefined;
@@ -282,16 +284,27 @@ export class SurveyDisplay {
   }
 
   /** Open a popup now, or after the delay that the survey sets. */
-  openPopup(original: Survey, options: DisplayOptions, resumesDelay = false) {
+  openPopup(
+    original: Survey,
+    options: DisplayOptions,
+    resumesDelay = false,
+    sameVisitor?: SurveyVisitor
+  ) {
     if (!this.#host.capturing) {
       return;
     }
     const { language, survey: translated } = this.#translate(original);
     const survey = customize(translated, options);
+    if (sameVisitor && !sameVisitor()) {
+      return;
+    }
     this.#clearPending(survey.id);
     const isCompleted =
       options.initialResponses !== undefined &&
-      this.#prefillFromCall(survey, language, options) === true;
+      this.#prefillFromCall(survey, language, options, sameVisitor) === true;
+    if (sameVisitor && !sameVisitor()) {
+      return;
+    }
     if (isCompleted && !survey.appearance.displayThankYouMessage) {
       return;
     }
@@ -301,7 +314,13 @@ export class SurveyDisplay {
       );
       this.#leaveFocus();
     }
-    this.#focus = { language, options, popup: undefined, survey: original };
+    this.#focus = {
+      language,
+      options,
+      popup: undefined,
+      sameVisitor,
+      survey: original,
+    };
     const delay = popupDelay(survey) * 1000;
     if (delay <= 0) {
       this.#openNow(isCompleted);
@@ -311,9 +330,14 @@ export class SurveyDisplay {
     const elapsed = since === undefined ? 0 : Math.max(0, Date.now() - since);
     const open = () => {
       this.#pending = undefined;
-      if (this.#host.capturing && this.#rules.matches(original)) {
+      if (
+        this.#host.capturing &&
+        (!sameVisitor || sameVisitor()) &&
+        this.#rules.matches(original)
+      ) {
         this.#openNow(isCompleted);
       } else {
+        this.#parts.progress.read(original);
         this.#leaveFocus();
       }
     };
@@ -347,6 +371,7 @@ export class SurveyDisplay {
         }
       },
       properties: options.properties,
+      sameVisitor: focus.sameVisitor,
       survey,
     };
     const selector = textOf(survey.appearance.widgetSelector);
@@ -385,20 +410,25 @@ export class SurveyDisplay {
   renderInline(
     original: Survey,
     target: Element,
-    properties: Properties | undefined
+    properties: Properties | undefined,
+    sameVisitor?: SurveyVisitor
   ) {
-    if (!this.#host.capturing) {
+    if (!this.#host.capturing || (sameVisitor && !sameVisitor())) {
       return;
     }
     const { language, survey } = this.#translate(original);
     const isCompleted =
       this.#host.config.surveys?.prefillFromUrl === true &&
-      this.#prefillFromPage(survey, language, properties);
+      this.#prefillFromPage(survey, language, properties, sameVisitor);
+    if (sameVisitor && !sameVisitor()) {
+      return;
+    }
     const popup = new SurveyPopup(this.#parts, target, {
       isCompleted,
       isPopup: false,
       language,
       properties,
+      sameVisitor,
       survey: withAppearance(survey, { surveyPopupDelaySeconds: 0 }),
     });
     this.#inline.add(popup);
@@ -407,7 +437,8 @@ export class SurveyDisplay {
   #prefillFromCall(
     survey: Survey,
     language: string | undefined,
-    { initialResponses = {}, properties }: DisplayOptions
+    { initialResponses = {}, properties }: DisplayOptions,
+    sameVisitor?: SurveyVisitor
   ) {
     const answers = new Map(
       Object.entries(initialResponses).map(([index, given]) => [
@@ -416,19 +447,27 @@ export class SurveyDisplay {
       ])
     );
     return (
-      answers.size > 0 && this.#prefill(survey, language, answers, properties)
+      answers.size > 0 &&
+      this.#prefill(survey, language, answers, properties, sameVisitor)
     );
   }
   #prefillFromPage(
     survey: Survey,
     language: string | undefined,
-    properties: Properties | undefined
+    properties: Properties | undefined,
+    sameVisitor?: SurveyVisitor
   ) {
     const answers = prefillFromAddress();
     if (this.#prefilled.has(survey.id) || answers.size === 0) {
       return false;
     }
-    const isCompleted = this.#prefill(survey, language, answers, properties);
+    const isCompleted = this.#prefill(
+      survey,
+      language,
+      answers,
+      properties,
+      sameVisitor
+    );
     if (isCompleted !== undefined) {
       this.#prefilled.add(survey.id);
     }
@@ -439,7 +478,8 @@ export class SurveyDisplay {
     survey: Survey,
     language: string | undefined,
     prefill: Prefill,
-    properties: Properties | undefined
+    properties: Properties | undefined,
+    sameVisitor?: SurveyVisitor
   ) {
     const found = applyPrefill(survey, prefill);
     if (!found) {
@@ -449,22 +489,30 @@ export class SurveyDisplay {
     const submissionId = createId();
     const isCompleted = next === end;
     const sendsPart = survey.partial && hasAnswer(given);
-    this.#parts.progress.write(survey, {
-      hasSentAnswer: sendsPart,
-      lastQuestionIndex: isCompleted ? survey.questions.length : next,
-      questionOrder: idsOf(survey.questions),
-      responses: answers,
-      surveyLanguage: language ?? null,
-      surveySubmissionId: submissionId,
-      visitedIndices: visited,
-    });
+    this.#parts.progress.write(
+      survey,
+      {
+        hasSentAnswer: sendsPart,
+        lastQuestionIndex: isCompleted ? survey.questions.length : next,
+        questionOrder: idsOf(survey.questions),
+        responses: answers,
+        surveyLanguage: language ?? null,
+        surveySubmissionId: submissionId,
+        visitedIndices: visited,
+      },
+      sameVisitor
+    );
     if (isCompleted || sendsPart) {
       this.#parts.report.sent(
         survey,
         { answers: isCompleted ? answers : given, language, submissionId },
         isCompleted,
-        properties
+        properties,
+        sameVisitor
       );
+    }
+    if (sameVisitor && !sameVisitor()) {
+      this.#parts.progress.clear(survey, submissionId);
     }
     return isCompleted;
   }

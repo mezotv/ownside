@@ -24,6 +24,7 @@ const failureLimit = 3;
 
 export type LoadStatus = "cancelled" | "error" | "loaded" | "skipped";
 interface Hooks {
+  beforeFlags: () => Promise<void>[];
   initialProperties: () => Properties;
   measure: (name: string, value: number, details: MetricDetails) => void;
   disabled: () => boolean;
@@ -177,7 +178,12 @@ export class FlagLoader {
     });
   }
 
-  #start() {
+  // Every reload, including identify(), must give feature listeners a chance
+  // to attach. An unavailable chunk must not block flags indefinitely.
+  #start(
+    deadline = Date.now() +
+      Math.min(3000, this.#host.config.feature_flag_request_timeout_ms)
+  ) {
     clearTimeout(this.#timer);
     this.#timer = undefined;
     if (this.#hooks.disabled() || this.#gaveUp || this.#host.signal.aborted) {
@@ -186,6 +192,20 @@ export class FlagLoader {
     }
     if (this.loading) {
       this.#again = true;
+      return;
+    }
+    const remaining = deadline - Date.now();
+    const waitingForFeatures = this.#hooks.beforeFlags();
+    if (remaining > 0 && waitingForFeatures.length > 0) {
+      const timer = setTimeout(() => this.#start(0), remaining);
+      this.#timer = timer;
+      const resume = async () => {
+        await Promise.allSettled(waitingForFeatures);
+        if (this.#timer === timer) {
+          this.#start(deadline);
+        }
+      };
+      void resume();
       return;
     }
     const partial =

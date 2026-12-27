@@ -82,14 +82,14 @@ export interface TtfbAttribution {
   waitingDuration: number;
 }
 
-interface Attributions {
+export interface Attributions {
   CLS: ClsAttribution;
   FCP: FcpAttribution;
   INP: InpAttribution;
   LCP: LcpAttribution;
   TTFB: TtfbAttribution;
 }
-interface Entries {
+export interface Entries {
   CLS: LayoutShiftEntry;
   FCP: PaintEntry;
   INP: EventEntry;
@@ -107,18 +107,23 @@ export interface Visit {
   readonly navigationType: VitalNavigationType;
   readonly navigationURL: string | undefined;
 }
-export interface MetricOf<Name extends MetricName> extends Omit<
+export interface BasicMetricOf<Name extends MetricName> extends Omit<
   Visit,
   "entry"
 > {
-  readonly attribution: Attributions[Name];
   /** The change since the previous report with the same ID. */
   readonly delta: number;
   readonly entries: readonly Entries[Name][];
   readonly id: string;
   readonly name: Name;
-  readonly rating: MetricRating;
   readonly value: number;
+}
+export type BasicMetric = {
+  [Name in MetricName]: BasicMetricOf<Name>;
+}[MetricName];
+export interface MetricOf<Name extends MetricName> extends BasicMetricOf<Name> {
+  readonly attribution: Attributions[Name];
+  readonly rating: MetricRating;
 }
 export type Metric = { [Name in MetricName]: MetricOf<Name> }[MetricName];
 
@@ -146,13 +151,22 @@ const metricId = (prefix: string) => {
   return `${prefix}-${Date.now()}-${digits}`;
 };
 
+export type MetricAttributor<Name extends MetricName> = (
+  value: number,
+  entries: readonly Entries[Name][],
+  visit: Visit
+) => Attributions[Name];
+
 export interface GaugeOptions<Name extends MetricName> {
-  attribute: (
-    value: number,
-    entries: readonly Entries[Name][],
-    visit: Visit
-  ) => Attributions[Name];
-  emit: (metric: MetricOf<Name>) => void;
+  decorate?:
+    | ((
+        metric: BasicMetricOf<Name>,
+        visit: Visit
+      ) => BasicMetricOf<Name> | MetricOf<Name>)
+    | undefined;
+  emit: (metric: BasicMetricOf<Name> | MetricOf<Name>, final: boolean) => void;
+  /** A shared observer also has subscribers waiting for the first final value. */
+  repeatFinal?: boolean;
   everyChange: boolean;
   idPrefix: string;
   name: Name;
@@ -164,6 +178,7 @@ export class Gauge<Name extends MetricName> {
   #entries: readonly Entries[Name][] = [];
   #id: string;
   #reported: number | undefined;
+  #interim = false;
   #value: number | undefined;
   visit: Visit;
   constructor(options: GaugeOptions<Name>, visit: Visit, value?: number) {
@@ -188,29 +203,30 @@ export class Gauge<Name extends MetricName> {
   }
   /** Emit the value if it changed. Interim values need `everyChange`, final values do not. */
   report(final = false) {
-    const { attribute, emit, everyChange, idPrefix: _, name } = this.#options;
+    const { decorate, emit, everyChange, idPrefix: _, name } = this.#options;
     const value = this.#value;
     if (
       value === undefined ||
-      value === this.#reported ||
+      (value === this.#reported &&
+        !(final && this.#interim && this.#options.repeatFinal)) ||
       !(final || everyChange)
     ) {
       return;
     }
     const delta = value - (this.#reported ?? 0);
     this.#reported = value;
+    this.#interim = !final;
     const { entry: _entry, ...visit } = this.visit;
+    const base: BasicMetricOf<Name> = {
+      ...visit,
+      delta,
+      entries: this.#entries,
+      id: this.#id,
+      name,
+      value,
+    };
     try {
-      emit({
-        ...visit,
-        attribution: attribute(value, this.#entries, this.visit),
-        delta,
-        entries: this.#entries,
-        id: this.#id,
-        name,
-        rating: rateVital(name, value),
-        value,
-      });
+      emit(decorate ? decorate(base, this.visit) : base, final);
     } catch (error) {
       // One failing listener must not stop the remaining metrics.
       globalThis.reportError?.(error);

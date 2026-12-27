@@ -1,4 +1,4 @@
-import type { createHeap } from "./api.js";
+import type { createHeapApi } from "./api.js";
 import type { HeapOptions, HeapServerConfig } from "./settings.js";
 
 /** A call that the snippet recorded before Heap was there. */
@@ -13,4 +13,4 @@ export interface HeapQueue {
   envId?: string;
   serverConfig?: HeapServerConfig;
 }
-export type HeapGlobal = ReturnType<typeof createHeap>["heap"];
+export type HeapGlobal = ReturnType<typeof createHeapApi>["heap"];

@@ -5,7 +5,7 @@ import { createEngine } from "./client.js";
 import type { FrontChatResult } from "./commands.js";
 import type { Argument, FrontChatOptions, PageGlobals } from "./options.js";
 
-export { frontChat } from "./client.js";
+export { createFrontChat } from "./client.js";
 export type { FrontChatResult } from "./commands.js";
 export type { FrontChatListener } from "./events.js";
 export { frontChatLabels } from "./labels.js";

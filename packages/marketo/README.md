@@ -2,14 +2,18 @@
 
 An experimental, independent implementation of [Marketo Munchkin](https://experienceleague.adobe.com/en/docs/marketo-developer/marketo/javascriptapi/leadtracking/lead-tracking), Adobe's lead tracking script. Bundle the ESM package with your application. It covers both the `munchkin.js` loader and the versioned tracker it loads. The client posts to `https://<munchkin-id>.mktoresp.com` and loads no remote code.
 
+## Use the event handler
+
+Import `marketo` from `ownside` and add `marketo(options)` to the `vendors` array in [`createOwnside`](https://ownside.dev/docs/reference/events). Use the client options below and set consent on the handler. This integration starts with **marketing** consent. The handler forwards page views and skips named events.
+
 ## Typed client
 
 Create the client after the visitor grants permission. It creates the visitor cookie, reports the page visit and starts reporting link clicks.
 
 ```ts
-import { marketoMunchkin } from "@ownside/marketo";
+import { createMarketoMunchkin } from "@ownside/marketo";
 
-const munchkin = marketoMunchkin({ munchkinId: "AAA-BBB-CCC" });
+const munchkin = createMarketoMunchkin({ munchkinId: "AAA-BBB-CCC" });
 munchkin.visitWebPage({ url: "/pricing/annual", params: "plan=pro" });
 munchkin.clickLink({ href: "/files/guide.pdf" });
 munchkin.dispose();

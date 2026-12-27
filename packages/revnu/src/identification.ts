@@ -33,7 +33,7 @@ export interface IdentificationOptions {
      * other key is used there.
      */
     companyKey?: string;
-    /** Pass `rb2b` of `@ownside/rb2b`, or a function that adds options to it. */
+    /** Call `createRb2b({ ...options, geography })` with a location source for RB2B's geofence. */
     create: (options: {
       accountKey: string;
       consent: boolean;
@@ -44,7 +44,7 @@ export interface IdentificationOptions {
   };
   /** Your own session ID, which both services store with the visitor. */
   sessionId?: string;
-  /** Pass `vectorPixel` of `@ownside/vector`, or a function that adds options to it. */
+  /** Pass `createVector` of `@ownside/vector`, or a function that adds options to it. */
   vector?: (options: {
     consent: boolean;
     partnerId: string;

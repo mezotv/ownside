@@ -2,12 +2,20 @@
 
 An experimental, independent implementation of the [Sentry browser SDK](https://docs.sentry.io/platforms/javascript/). Bundle the ESM package with your application. The client posts envelopes to the ingest address in your DSN, or to your `tunnel`, and loads no remote code. Error monitoring, tracing, logs, metrics, session replay, profiling and the feedback form are all in the package.
 
+## Use the event handler
+
+Import `sentry` from `ownside` and add `sentry(options)` to the `vendors` array in [`createOwnside`](https://ownside.dev/docs/reference/events). Use the client options below and set consent on the handler. This integration starts with **measurement** consent. The handler manages startup, withdrawal and disposal. It skips named events and page views.
+
+The client can capture errors after consent. Tracking an order never creates a synthetic error.
+
+Set `capture.webVitals` to `true` on the handler. Sentry uses shared readings for tracing and replay when configured. Without tracing, it sends vitals as metric distributions. Its own error monitoring runs independently of shared error counts.
+
 ## Typed client
 
 ```ts
-import { createSentryClient } from "@ownside/sentry";
+import { createSentry } from "@ownside/sentry";
 
-const client = createSentryClient({
+const client = createSentry({
   dsn: "https://public@o0.ingest.sentry.io/1",
   release: "shop@1.4.0",
   environment: "production",
@@ -95,20 +103,20 @@ sentry.init({
 A recording of a frame from another origin needs both sides:
 
 ```ts
-import { createSentryClient } from "@ownside/sentry";
+import { createSentry } from "@ownside/sentry";
 
 const dsn = "https://public@o0.ingest.sentry.io/1";
 const _experiments = { recordCrossOriginIframes: true };
 
 // On https://shop.example, the page with the frame
-createSentryClient({
+createSentry({
   dsn,
   replaysSessionSampleRate: 1,
   replay: { _experiments, allowedFrameOrigins: ["https://pay.example"] },
 });
 
 // On https://pay.example, inside the frame
-createSentryClient({
+createSentry({
   dsn,
   replaysSessionSampleRate: 1,
   replay: { _experiments, allowedParentOrigins: ["https://shop.example"] },

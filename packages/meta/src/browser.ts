@@ -95,7 +95,7 @@ const deliver = async (
   fields.set("rqm", "GET");
   const url = `${ENDPOINT}?${fields}`;
   if (url.length < (META_APP.test(navigator.userAgent) ? 32_768 : 2048)) {
-    if (keepalive) {
+    if (keepalive && "keepalive" in Request.prototype) {
       await fetch(url, {
         ...abortable,
         credentials: "include",

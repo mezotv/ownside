@@ -2,14 +2,20 @@
 
 An experimental, independent implementation of the [Pirsch Analytics](https://docs.pirsch.io/get-started/frontend-integration) script. Bundle the ESM package with your application. It posts directly to `https://api.pirsch.io` and loads no remote code.
 
+## Use the event handler
+
+Import `pirsch` from `ownside` and add `pirsch(options)` to the `vendors` array in [`createOwnside`](https://ownside.dev/docs/reference/events). Use the client options below and set consent on the handler. This integration starts with **measurement** consent. All five standard events keep their names. The handler forwards page views. Declared custom events are included.
+
+Scalar fields become string values in `meta`.
+
 ## Typed client
 
 The client reports the current page when it starts, then each `pushState` and `popstate` navigation.
 
 ```ts
-import { pirschAnalytics } from "@ownside/pirsch";
+import { createPirsch } from "@ownside/pirsch";
 
-const pirsch = pirschAnalytics({ identificationCode: "YOUR_CODE" });
+const pirsch = createPirsch({ identificationCode: "YOUR_CODE" });
 await pirsch.event("Signup", { duration: 42, meta: { plan: "pro" } });
 ```
 

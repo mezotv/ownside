@@ -109,7 +109,7 @@ const pageDefaults = (): LogRocketOptions => {
 };
 
 /** Everything that `window.LogRocket` offers, bound to one page. */
-const createLogRocket = (
+const createLogRocketGlobal = (
   sdkVersion: string,
   defaults: LogRocketOptions,
   consent: boolean
@@ -487,17 +487,17 @@ const createLogRocket = (
     warn: write("warn"),
   };
 };
-export type LogRocketGlobal = ReturnType<typeof createLogRocket>;
+export type LogRocketGlobal = ReturnType<typeof createLogRocketGlobal>;
 export type LogRocketClient = LogRocketGlobal;
 
 /** Record this page with typed options and without a global. */
-export const logRocket = ({
+export const createLogRocket = ({
   appID,
   consent = true,
   sdkVersion = "script",
   ...options
 }: ClientOptions): LogRocketClient => {
-  const client = createLogRocket(sdkVersion, {}, consent);
+  const client = createLogRocketGlobal(sdkVersion, {}, consent);
   client.init(appID, options);
   return client;
 };
@@ -513,7 +513,7 @@ export const installLogRocket = ({
 }: InstallOptions = {}): LogRocketGlobal =>
   installOnce(registry, window, () => {
     const ingestServer = scriptUrl ? ingestServerFor(scriptUrl) : undefined;
-    const client = createLogRocket(
+    const client = createLogRocketGlobal(
       sdkVersion,
       { ...(ingestServer && { ingestServer }), ...options },
       consent

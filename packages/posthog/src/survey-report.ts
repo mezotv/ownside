@@ -2,9 +2,10 @@ import type { FeatureFlags } from "./flags.js";
 import type { Host } from "./host.js";
 import { describeAnswers, hasAnswer, nameSurvey } from "./survey-answers.js";
 import type { Submission } from "./survey-answers.js";
+import { repeats } from "./survey-model.js";
 import type { Survey } from "./survey-model.js";
 import { claimAbandoned } from "./survey-progress.js";
-import type { ProgressStore } from "./survey-progress.js";
+import type { Progress, ProgressStore } from "./survey-progress.js";
 import {
   interactionName,
   markSeen,
@@ -24,8 +25,31 @@ export interface SurveyEventDetail {
   position?: Record<string, string>;
   surveyId: string;
 }
-export const announce = (name: string, detail: SurveyEventDetail) =>
-  window.dispatchEvent(new CustomEvent(name, { detail }));
+
+// Keep routing between open forms private. The page still receives just the
+// survey ID on PHSurveySent and PHSurveyClosed.
+const submissions = new WeakMap<Event, string>();
+export const announce = (
+  name: string,
+  detail: SurveyEventDetail,
+  submissionId?: string
+) => {
+  const event = new CustomEvent(name, { detail });
+  if (submissionId) {
+    submissions.set(event, submissionId);
+  }
+  return window.dispatchEvent(event);
+};
+
+export const isAbout = (event: Event, { id }: Survey, submissionId: string) => {
+  // SAFETY: Only survey page events are routed here, and each names its survey.
+  const { detail } = event as CustomEvent<SurveyEventDetail | null>;
+  const source = submissions.get(event);
+  return detail?.surveyId === id && (!source || source === submissionId);
+};
+
+/** Check both the queued visitor and, once built, the response event's owner. */
+export type SurveyVisitor = (properties?: Properties) => boolean;
 
 /** Send what visitors do with a survey. */
 export class SurveyReport {
@@ -60,30 +84,60 @@ export class SurveyReport {
     survey: Survey,
     submission: Submission,
     isCompleted: boolean,
-    extra: Properties | undefined
+    extra: Properties | undefined,
+    sameVisitor?: SurveyVisitor
   ) {
-    if (!this.#host.capturing) {
+    if (!this.#host.capturing || (sameVisitor && !sameVisitor())) {
       return;
     }
-    markSeen(survey);
-    if (isCompleted) {
-      this.#progress.clear(survey);
+    if (!sameVisitor) {
+      markSeen(survey);
     }
-    this.#host.capture(surveyEvents.sent, {
-      ...nameSurvey(survey, this.#replayUrl),
-      ...describeAnswers(survey, submission, {
-        $survey_completed: isCompleted,
-      }),
-      ...extra,
-      $set: { [interactionName(survey, "responded")]: true },
-    });
     if (isCompleted) {
-      announce(pageEvents.sent, { surveyId: survey.id });
+      this.#progress.clear(survey, submission.submissionId);
+    }
+    // Capture reconciles the cookie while building the event. Validate the resulting ID
+    // before the engine marks this survey seen or sends any answers.
+    let rejectedVisitor = false;
+    const resolved = (properties: Properties) => {
+      rejectedVisitor = sameVisitor?.(properties) === false;
+      return !rejectedVisitor;
+    };
+    const captured = this.#host.capture(
+      surveyEvents.sent,
+      {
+        ...nameSurvey(survey, this.#replayUrl),
+        ...describeAnswers(survey, submission, {
+          $survey_completed: isCompleted,
+        }),
+        ...extra,
+        $set: { [interactionName(survey, "responded")]: true },
+      },
+      undefined,
+      sameVisitor ? { resolved } : undefined
+    );
+    if (sameVisitor && !captured) {
+      if (rejectedVisitor || !sameVisitor()) {
+        return;
+      }
+      // Rate limiting affects delivery, not the visitor's local completion.
+      markSeen(survey);
+    }
+    if (isCompleted) {
+      this.#progress.finish(survey);
+      announce(
+        pageEvents.sent,
+        { surveyId: survey.id },
+        submission.submissionId
+      );
       this.#flags.reloadFeatureFlags();
     }
   }
-  #unfinished(survey: Survey, language?: string) {
-    const progress = this.#progress.read(survey);
+  #unfinished(
+    survey: Survey,
+    progress: Progress | undefined,
+    language?: string
+  ) {
     const submission: Submission = {
       answers: progress?.responses,
       language: (progress ? progress.surveyLanguage : language) ?? undefined,
@@ -97,28 +151,54 @@ export class SurveyReport {
       }),
     };
   }
-  dismissed(survey: Survey, language: string | undefined) {
-    const described = this.#unfinished(survey, language);
-    this.#progress.clear(survey);
+  dismissed(
+    survey: Survey,
+    language: string | undefined,
+    submissionId: string,
+    sameVisitor?: SurveyVisitor
+  ) {
+    const described = this.#unfinished(
+      survey,
+      this.#progress.read(survey, submissionId),
+      language
+    );
+    if (sameVisitor && !sameVisitor()) {
+      return;
+    }
+    this.#progress.clear(survey, submissionId);
+    this.#progress.finish(survey);
     markSeen(survey);
-    this.#host.capture(surveyEvents.dismissed, {
-      ...described,
-      $set: { [interactionName(survey, "dismissed")]: true },
-    });
-    announce(pageEvents.closed, { surveyId: survey.id });
+    this.#host.capture(
+      surveyEvents.dismissed,
+      {
+        ...described,
+        $set: { [interactionName(survey, "dismissed")]: true },
+      },
+      undefined,
+      sameVisitor ? { resolved: sameVisitor } : undefined
+    );
+    announce(pageEvents.closed, { surveyId: survey.id }, submissionId);
   }
   /** Report surveys that the visitor started and leaves behind. */
   abandoned(surveys: readonly Survey[]) {
     for (const survey of surveys) {
-      if (
-        this.#host.capturing &&
-        this.#progress.isStarted(survey) &&
-        claimAbandoned(survey)
-      ) {
-        this.#host.capture("survey abandoned", this.#unfinished(survey), {
-          send_instantly: true,
-          transport: "sendBeacon",
-        });
+      if (!this.#host.capturing) {
+        return;
+      }
+      if (!repeats(survey) && this.#progress.finished(survey)) {
+        continue;
+      }
+      const progress = this.#progress.read(survey);
+      if (progress?.surveySubmissionId && claimAbandoned(survey)) {
+        this.#host.capture(
+          "survey abandoned",
+          this.#unfinished(survey, progress),
+          {
+            send_instantly: true,
+            transport: "sendBeacon",
+          },
+          progress.sameVisitor ? { resolved: progress.sameVisitor } : undefined
+        );
       }
     }
   }

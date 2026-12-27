@@ -351,7 +351,7 @@ const contentOf = ({ attachments, metadata, text }: ZendeskMessage) => ({
 });
 
 /** A Zendesk messenger without page globals. */
-export const zendeskMessenger = (options: ZendeskOptions) => {
+export const createZendesk = (options: ZendeskOptions) => {
   const engine = createEngine(options);
   const { api, ask, events } = engine;
   return {

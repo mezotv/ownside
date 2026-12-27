@@ -16,7 +16,7 @@ import { closeButton } from "./survey-parts.js";
 import type { Progress, ProgressStore } from "./survey-progress.js";
 import { createQuestion } from "./survey-questions.js";
 import type { QuestionView } from "./survey-questions.js";
-import type { SurveyReport } from "./survey-report.js";
+import type { SurveyReport, SurveyVisitor } from "./survey-report.js";
 import type { Properties } from "./values.js";
 
 const focusDelay = 100;
@@ -27,9 +27,11 @@ export interface SurveyParts {
   report: SurveyReport;
 }
 export interface FormOptions {
+  sameVisitor: SurveyVisitor | undefined;
   isPopup: boolean;
   language: string | undefined;
   onClose: () => void;
+  onInactive: () => void;
   properties: Properties | undefined;
   submissionId: string;
   survey: Survey;
@@ -79,12 +81,12 @@ export class SurveyForm {
   }
   #resume(): Progress | undefined {
     const { progress: store } = this.#parts;
-    const progress = store.read(this.#survey);
+    const progress = store.read(this.#survey, this.#options.submissionId);
     const index = progress?.lastQuestionIndex ?? 0;
     if (index >= 0 && index < this.#survey.questions.length) {
       return progress;
     }
-    store.clear(this.#survey);
+    store.clear(this.#survey, this.#options.submissionId);
   }
 
   /** Show the same step in another language, and keep what was typed. */
@@ -156,18 +158,35 @@ export class SurveyForm {
   }
 
   #save() {
-    this.#parts.progress.write(this.#survey, {
-      hasSentAnswer: this.#hasSentAnswer,
-      lastQuestionIndex: this.#index,
-      questionOrder: idsOf(this.#questions),
-      questionSnapshots: this.#snapshots,
-      responses: this.#answers,
-      surveyLanguage: this.#language ?? null,
-      surveySubmissionId: this.#options.submissionId,
-      visitedIndices: this.#visited,
-    });
+    this.#parts.progress.write(
+      this.#survey,
+      {
+        hasSentAnswer: this.#hasSentAnswer,
+        lastQuestionIndex: this.#index,
+        questionOrder: idsOf(this.#questions),
+        questionSnapshots: this.#snapshots,
+        responses: this.#answers,
+        surveyLanguage: this.#language ?? null,
+        surveySubmissionId: this.#options.submissionId,
+        visitedIndices: this.#visited,
+      },
+      this.#options.sameVisitor
+    );
+  }
+  #current() {
+    if (
+      (!this.#options.sameVisitor || this.#options.sameVisitor()) &&
+      this.#parts.progress.active(this.#survey, this.#options.submissionId)
+    ) {
+      return true;
+    }
+    this.#options.onInactive();
+    return false;
   }
   #goBack() {
+    if (!this.#current()) {
+      return;
+    }
     const previous = this.#visited.at(-1);
     if (previous === undefined) {
       return;
@@ -178,7 +197,7 @@ export class SurveyForm {
     this.#render();
   }
   #submit(question: SurveyQuestion, answer: Answer) {
-    if (this.#isDone) {
+    if (this.#isDone || !this.#current()) {
       return;
     }
     if (!this.#parts.host.capturing) {
@@ -218,7 +237,8 @@ export class SurveyForm {
           submissionId: this.#options.submissionId,
         },
         isCompleted,
-        this.#options.properties
+        this.#options.properties,
+        this.#options.sameVisitor
       );
     }
     if (!isCompleted) {

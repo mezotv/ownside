@@ -2,14 +2,18 @@
 
 An experimental, independent implementation of [ActiveCampaign site tracking](https://help.activecampaign.com/hc/en-us/articles/221542267-An-overview-of-Site-Tracking), its Conversations chat and its web personalization. Bundle the ESM package with your application. It loads no ActiveCampaign code. Chat settings, messages and content changes are fetched as data.
 
+## Use the event handler
+
+Import `activeCampaign` from `ownside` and add `activeCampaign(options)` to the `vendors` array in [`createOwnside`](https://ownside.dev/docs/reference/events). Use the client options below and set consent on the handler. This integration starts with **marketing** consent. The handler forwards page views and skips named events.
+
 ## Typed client
 
 Create the client in a browser after the visitor agrees. It reports the current page. Report later pages of a single-page application with `pageView()`.
 
 ```ts
-import { activeCampaignTracking } from "@ownside/activecampaign";
+import { createActiveCampaignTracking } from "@ownside/activecampaign";
 
-const tracking = activeCampaignTracking({
+const tracking = createActiveCampaignTracking({
   accountId: "123456",
   services: ["tracking"],
 });
@@ -46,7 +50,7 @@ It supports `setAccount`, `setEmail`, `setTrackByDefault`, `setSiteAllowParamete
 ## Optional features
 
 ```ts
-const tracking = activeCampaignTracking({
+const tracking = createActiveCampaignTracking({
   accountId: "123456",
   conversations: { delay: 5, labels: { send: "Ask us" } },
   onSiteMessages: (script, { url }) => console.log(url, script.length),
@@ -63,7 +67,7 @@ const tracking = activeCampaignTracking({
 ActiveCampaign's hosts answered without CORS headers when we checked them in December 2026, so the browser hides their replies. The visit is still reported, but a first-time visitor gets no ID and therefore no page view at `trackcmp.net`, chat or personalization. To read the replies, forward two paths of your own domain and pass them as `endpoints`:
 
 ```ts
-const tracking = activeCampaignTracking({
+const tracking = createActiveCampaignTracking({
   accountId: "123456",
   endpoints: {
     tracking: "/visits/page", // https://trackcmp.net/t_prism_sitemessages.php

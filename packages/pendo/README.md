@@ -2,14 +2,18 @@
 
 An experimental, independent implementation of the [Pendo Web SDK](https://web-sdk.pendo.io/), release 2.356.1. It covers identity, events, autocapture, guides and their triggers, polls, the resource center, segment flags, frames and the public API. Bundle the ESM package with your application. It loads no remote code.
 
+## Use the event handler
+
+Import `pendo` from `ownside` and add `pendo(options)` to the `vendors` array in [`createOwnside`](https://ownside.dev/docs/reference/events). Use the client options below and set consent on the handler. This integration starts with **marketing** consent. All five standard events keep their names. The handler forwards page views. For custom events, include `shareWith: ["pendo"]` in the declaration.
+
 ## Typed client
 
 Create the client after the visitor grants permission, or pass `consent: false` until your consent tool answers. Then call `consent(true)` or `consent(false)`. Creating a client adds nothing to `window.pendo`.
 
 ```ts
-import { pendo } from "@ownside/pendo";
+import { createPendo } from "@ownside/pendo";
 
-const client = pendo({
+const client = createPendo({
   apiKey: "YOUR_PUBLIC_APP_ID",
   autocapture: "#app",
   config: { dataHost: "data.pendo.example.com" },

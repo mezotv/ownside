@@ -2,12 +2,18 @@
 
 An experimental, independent implementation of the [HubSpot tracking code](https://developers.hubspot.com/docs/api-reference/latest/events/tracking-code/overview) and of the scripts that it loads: analytics, cookie banner, ads, collected forms, calls to action, surveys, chat and embedded forms. Bundle the ESM package with your application. It loads no remote code into your page.
 
+## Use the event handler
+
+Import `hubspot` from `ownside` and add `hubspot(options)` to the `vendors` array in [`createOwnside`](https://ownside.dev/docs/reference/events). Use the client options below and set consent on the handler. This integration starts with **marketing** consent. All five standard events are supported. The handler forwards page views. For custom events, include `shareWith: ["hubspot"]` in the declaration.
+
+Create the matching behavioral event in HubSpot. For example, portal `12345` receives `sign_up` as `pe12345_sign_up`. Analytics also needs measurement consent.
+
 ## Typed client
 
 ```ts
-import { hubSpot } from "@ownside/hubspot";
+import { createHubSpot } from "@ownside/hubspot";
 
-const client = hubSpot({
+const client = createHubSpot({
   portalId: 1234567,
   region: "eu1",
   consent: { advertisement: false, analytics: true, functionality: true },

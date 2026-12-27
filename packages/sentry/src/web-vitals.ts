@@ -1,4 +1,4 @@
-import { observeVitals, supportsSoftNavigations } from "@ownside/core/vitals";
+import { supportsSoftNavigations } from "@ownside/core/vitals";
 import type { Metric, MetricName, MetricOf } from "@ownside/core/vitals";
 
 import type { Client } from "./client.js";
@@ -230,7 +230,7 @@ export const webVitalsIntegration = (
       handler: (metric: Metric) => void,
       everyChange: boolean
     ) => {
-      const observer = observeVitals(
+      const observer = hub.measureVitals(
         (metric) => {
           if (bfcache || !isBfcache(metric)) {
             handler(metric);
@@ -250,7 +250,7 @@ export const webVitalsIntegration = (
         ? (["LCP"] as const)
         : []),
     ];
-    const loads = observeVitals(
+    const loads = hub.measureVitals(
       (metric) => {
         if (!isBfcache(metric) || bfcache) {
           pageload.add(metric);
@@ -266,7 +266,24 @@ export const webVitalsIntegration = (
       const order: MetricName[] = ["LCP", "INP", "CLS"];
       for (const name of order) {
         if (name === "INP" ? measures("inp") : paints.includes(name)) {
-          observe([name], route, false);
+          // A shared observer can replay this visit before BrowserTracing starts its span.
+          let subscribing = true;
+          observe(
+            [name],
+            (metric) => {
+              if (subscribing) {
+                queueMicrotask(() => {
+                  if (!hub.signal.aborted && hub.client === client) {
+                    route(metric);
+                  }
+                });
+              } else {
+                route(metric);
+              }
+            },
+            false
+          );
+          subscribing = false;
         }
       }
     } else if (streaming) {
@@ -299,6 +316,7 @@ export const webVitalsIntegration = (
     }
 
     client.on("afterStartPageLoadSpan", (span) => {
+      client.hasVitalPageLoad = true;
       pageloadSpan = span;
       open.add(span);
     });

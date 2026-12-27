@@ -4,6 +4,12 @@ An experimental, independent implementation of the [Clearbit](https://clearbit.c
 
 > HubSpot has retired much of Clearbit. On 25 December 2026, `tags.js` answered with a 404 stub, even for the key of clearbit.com itself. This package follows archived copies of the tag. Check that your account still accepts requests before you use it.
 
+## Use the event handler
+
+Import `clearbit` from `ownside` and add `clearbit(options)` to the `vendors` array in [`createOwnside`](https://ownside.dev/docs/reference/events). Use the client options below and set consent on the handler. This integration starts with **marketing** consent. All five standard events keep their names. The handler forwards page views. For custom events, include `shareWith: ["clearbit"]` in the declaration.
+
+The standalone client settings still control company lookup and form capture.
+
 ## Typed client
 
 ```ts

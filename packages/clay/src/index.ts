@@ -229,13 +229,13 @@ const createCore = ({
 };
 
 /** Create a client that neither reads nor writes page globals of its own. */
-export const clay = (options: ClayOptions) => {
+export const createClay = (options: ClayOptions) => {
   const { begin, client } = createCore(options);
   begin();
   return client;
 };
 
-export type ClayClient = ReturnType<typeof clay>;
+export type ClayClient = ReturnType<typeof createClay>;
 const commands = [
   "company",
   "denyCookieConsent",

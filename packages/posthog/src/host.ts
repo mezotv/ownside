@@ -78,6 +78,8 @@ export interface Host {
 /** One optional capability. Every hook may be missing. */
 export interface Feature {
   start?: () => void;
+  /** Wait for listeners that need the first feature flag update. */
+  readonly beforeFlags?: Promise<void> | undefined;
   /** Apply project settings, or their absence after a failed request. */
   onSettings?: (settings: Properties | undefined) => void;
   /** Apply options that the page changed. */

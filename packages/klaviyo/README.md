@@ -2,14 +2,20 @@
 
 An experimental, independent implementation of Klaviyo's [onsite tracking](https://developers.klaviyo.com/en/docs/javascript_api) and its sign-up forms, product reviews, product recommendations and Customer Hub. Bundle the ESM package with your application. It loads no Klaviyo code. Forms, targeting rules, reviews and products are fetched as data.
 
+## Use the event handler
+
+Import `klaviyo` from `ownside` and add `klaviyo(options)` to the `vendors` array in [`createOwnside`](https://ownside.dev/docs/reference/events). Use the client options below and set consent on the handler. This integration starts with **marketing** consent. All five standard events keep their names. For custom events, include `shareWith: ["klaviyo"]` in the declaration.
+
+The visitor must already be known. The handler disables anonymous event caching and forms. An unknown visitor produces `send_failed`. The event ID becomes `$event_id` and the amount becomes `$value`.
+
 ## Typed client
 
 Create the client in a browser after the visitor agrees. The company ID is the six-character public API key.
 
 ```ts
-import { klaviyo } from "@ownside/klaviyo";
+import { createKlaviyo } from "@ownside/klaviyo";
 
-const client = klaviyo({ companyId: "AbC123" });
+const client = createKlaviyo({ companyId: "AbC123" });
 client.identify({ $email: "ada@example.com", $first_name: "Ada" });
 client.track("Added to Cart", { $value: 12.5, sku: "42" });
 client.trackViewedItem({ ItemId: 42, Title: "Shoe" });
@@ -52,7 +58,7 @@ A second call returns the current installation. The promise of `track` waits unt
 ## Optional features
 
 ```ts
-const client = klaviyo({
+const client = createKlaviyo({
   companyId: "AbC123",
   cookieDomain: "example.com",
   forms: {

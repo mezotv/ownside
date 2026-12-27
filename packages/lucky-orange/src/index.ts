@@ -17,7 +17,7 @@ export type { LuckyOrangeHosts } from "./hosts.js";
 export type { LuckyOrangeSettings } from "./settings.js";
 
 /** Record visits, events and sessions for one Lucky Orange site. */
-export const luckyOrange = ({
+export const createLuckyOrange = ({
   consent = true,
   ...options
 }: LuckyOrangeOptions) => {
@@ -46,7 +46,7 @@ export const luckyOrange = ({
       client.perform((tag) => tag.track(name, meta)),
   };
 };
-export type LuckyOrange = ReturnType<typeof luckyOrange>;
+export type LuckyOrange = ReturnType<typeof createLuckyOrange>;
 
 type QueueEntry = readonly [name: string, task?: (api: LuckyOrangeApi) => void];
 interface Globals extends LegacyGlobals, SiteGlobals {

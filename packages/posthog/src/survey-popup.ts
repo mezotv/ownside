@@ -1,15 +1,14 @@
 import { element } from "@ownside/widget/dom";
 
 import { watchAddress } from "./history.js";
-import { createId } from "./identifiers.js";
 import { matchesPage } from "./survey-eligibility.js";
 import { SurveyForm } from "./survey-form.js";
 import type { SurveyParts } from "./survey-form.js";
 import { popupDelay } from "./survey-model.js";
 import type { Survey } from "./survey-model.js";
 import { closeButton, createActions, describe } from "./survey-parts.js";
-import { pageEvents } from "./survey-report.js";
-import type { SurveyEventDetail } from "./survey-report.js";
+import { isAbout, pageEvents } from "./survey-report.js";
+import type { SurveyVisitor } from "./survey-report.js";
 import { place, popupPlacement } from "./survey-style.js";
 import type { Placement } from "./survey-style.js";
 import { textOf } from "./values.js";
@@ -20,6 +19,7 @@ const removeDelay = 250;
 const thanksTime = 5000;
 
 export interface PopupOptions {
+  sameVisitor?: SurveyVisitor | undefined;
   /** The answers were already sent, so only the thanks remain. */
   isCompleted?: boolean;
   /** False when the page gave an element of its own. */
@@ -34,12 +34,6 @@ export interface PopupOptions {
   survey: Survey;
 }
 
-const isAbout = (event: Event, { id }: Survey) => {
-  // SAFETY: Only the survey page events are routed here, and each names its survey.
-  const { detail } = event as CustomEvent<SurveyEventDetail | null>;
-  return detail?.surveyId === id;
-};
-
 /** Show a survey, then its thanks, and close it when the visitor is done. */
 export class SurveyPopup {
   readonly #parts: SurveyParts;
@@ -49,6 +43,7 @@ export class SurveyPopup {
   readonly #timers = new Set<ReturnType<typeof setTimeout>>();
   readonly #submissionId: string;
   readonly #hadProgress: boolean;
+  readonly #sameVisitor: SurveyVisitor | undefined;
   readonly #stopWatching: (() => void) | undefined;
   readonly element = element("div", { class: "ph-survey" });
   #survey: Survey;
@@ -67,10 +62,16 @@ export class SurveyPopup {
     this.#parent = parent;
     this.#survey = options.survey;
     this.#language = options.language;
-    const progress = parts.progress.read(options.survey);
-    this.#hadProgress = progress !== undefined;
-    this.#submissionId = progress?.surveySubmissionId || createId();
     const { signal } = this.#controller;
+    const { id, progress } = parts.progress.hold(
+      options.survey,
+      signal,
+      options.isCompleted
+    );
+    this.#sameVisitor =
+      options.sameVisitor ?? progress?.sameVisitor ?? parts.progress.visitor();
+    this.#hadProgress = progress !== undefined;
+    this.#submissionId = id;
     window.addEventListener(
       pageEvents.closed,
       (event) => this.#onClosed(event),
@@ -104,7 +105,10 @@ export class SurveyPopup {
   }
 
   #open() {
-    if (!matchesPage(this.#survey, this.#parts.host)) {
+    if (
+      (this.#sameVisitor && !this.#sameVisitor()) ||
+      !matchesPage(this.#survey, this.#parts.host)
+    ) {
       return;
     }
     if (!this.element.isConnected) {
@@ -149,7 +153,9 @@ export class SurveyPopup {
       isPopup: this.#isPopup,
       language: this.#language,
       onClose: () => this.#dismiss(),
+      onInactive: () => this.#inactive(),
       properties: this.#options.properties,
+      sameVisitor: this.#sameVisitor,
       submissionId: this.#submissionId,
       survey: this.#survey,
     });
@@ -227,17 +233,35 @@ export class SurveyPopup {
     );
   }
 
+  #inactive() {
+    // Drop a previous visitor's draft without reporting a dismissal.
+    this.#parts.progress.read(this.#survey, this.#submissionId);
+    this.hide();
+  }
+
   #dismiss() {
-    this.#parts.report.dismissed(this.#survey, this.#language);
+    if (
+      (this.#sameVisitor && !this.#sameVisitor()) ||
+      !this.#parts.progress.active(this.#survey, this.#submissionId)
+    ) {
+      this.#inactive();
+      return;
+    }
+    this.#parts.report.dismissed(
+      this.#survey,
+      this.#language,
+      this.#submissionId,
+      this.#sameVisitor
+    );
     this.#options.onDismissed?.();
   }
   #onClosed(event: Event) {
-    if (isAbout(event, this.#survey)) {
+    if (isAbout(event, this.#survey, this.#submissionId)) {
       this.hide();
     }
   }
   #onSent(event: Event) {
-    if (!isAbout(event, this.#survey)) {
+    if (!isAbout(event, this.#survey, this.#submissionId)) {
       return;
     }
     const { appearance } = this.#survey;
